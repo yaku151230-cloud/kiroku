@@ -1285,3 +1285,34 @@ body {
   place-items: center;
   margin-top: 4px;
 }
+
+/* 日付入力欄の幅はみ出し防止 */
+.entry-form-card .field-group {
+  min-width: 0;
+}
+
+.date-picker-input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* 色鉛筆風の棒グラフ・スウォッチ */
+.pencil-bar {
+  background: transparent;
+}
+
+.pencil-segment {
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+}
+
+/* マイページ設定ボタンの手書きフォント化 */
+.segmented-control button {
+  font-family: var(--font-hand);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}

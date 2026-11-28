@@ -17,7 +17,7 @@ interface NotebookTabProps {
 }
 
 type BarPeriod = 'day' | 'week' | 'month';
-type NotebookSubTab = 'log' | 'write';
+type NotebookSubTab = 'write' | 'log';
 
 const ALL_WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const DEFAULT_COLOR = CATEGORY_COLOR_OPTIONS[0].hex;
@@ -74,6 +74,18 @@ function formatHoursLabel(minutes: number): string {
   return `${rounded}h`;
 }
 
+function buildColoredPencilStyle(hex: string): React.CSSProperties {
+  const safeHex = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : DEFAULT_COLOR;
+  const encodedColor = encodeURIComponent(safeHex);
+  const pencilSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><rect width='14' height='14' fill='${encodedColor}' fill-opacity='0.78'/><path d='M-2 11 L11 -2 M1 14 L14 1 M4 14 L14 4' stroke='${encodedColor}' stroke-width='2.1' stroke-linecap='round'/><path d='M-1 6 L6 -1 M7 14 L14 7' stroke='#ffffff' stroke-opacity='0.28' stroke-width='1.1' stroke-dasharray='2 2'/></svg>`;
+  return {
+    backgroundColor: safeHex,
+    backgroundImage: `url("data:image/svg+xml,${pencilSvg}")`,
+    backgroundRepeat: 'repeat',
+    backgroundSize: '14px 14px',
+  };
+}
+
 interface StackedBarItem {
   key: string;
   label: string;
@@ -98,7 +110,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
 }) => {
   const todayStr = useMemo(() => getTodayStr(), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
-  const [subTab, setSubTab] = useState<NotebookSubTab>('log');
+  const [subTab, setSubTab] = useState<NotebookSubTab>('write');
 
   const [viewYear, setViewYear] = useState<number>(() => Number(todayStr.slice(0, 4)));
   const [viewMonth, setViewMonth] = useState<number>(() => Number(todayStr.slice(5, 7)) - 1);
@@ -222,7 +234,6 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
       }));
   }, [entries, categoryColors]);
 
-  // 1. 日別棒グラフ（過去21日）
   const dailyStackedBars = useMemo<StackedBarItem[]>(() => {
     const baseDate = parseDateStr(selectedDate);
     const result: StackedBarItem[] = [];
@@ -263,7 +274,6 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     return result;
   }, [selectedDate, entries, categoryColors]);
 
-  // 2. 週別棒グラフ（選択日の週を含む過去10週・日曜/月曜始まり連動）
   const weeklyStackedBars = useMemo<StackedBarItem[]>(() => {
     const selectedWeekStart = getWeekStartDate(parseDateStr(selectedDate), weekStart);
     const result: StackedBarItem[] = [];
@@ -307,7 +317,6 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     return result;
   }, [selectedDate, weekStart, entries, categoryColors]);
 
-  // 3. 月別棒グラフ（過去18ヶ月）
   const monthlyStackedBars = useMemo<StackedBarItem[]>(() => {
     const result: StackedBarItem[] = [];
 
@@ -522,17 +531,8 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
 
   return (
     <div className="calendar-page">
-      {/* サブタブ切り替え */}
-      <div className="subtab-bar" role="tablist" aria-label="きろくサブタブ">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'log'}
-          className={`subtab-btn ${subTab === 'log' ? 'active' : ''}`}
-          onClick={() => setSubTab('log')}
-        >
-          {formatDateHeading(selectedDate)}のきろく
-        </button>
+      {/* サブタブ切り替え（左：かく、右：きろく） */}
+      <div className="subtab-bar" role="tablist" aria-label="ノートサブタブ">
         <button
           type="button"
           role="tab"
@@ -540,250 +540,21 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
           className={`subtab-btn ${subTab === 'write' ? 'active' : ''}`}
           onClick={() => setSubTab('write')}
         >
-          {formatDateHeading(selectedDate)}に書き込む
+          かく
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'log'}
+          className={`subtab-btn ${subTab === 'log' ? 'active' : ''}`}
+          onClick={() => setSubTab('log')}
+        >
+          きろく
         </button>
       </div>
 
-      {subTab === 'log' ? (
-        <>
-          {/* カレンダーカード */}
-          <section className="handdrawn-card calendar-card">
-            <div className="calendar-header">
-              <button type="button" className="month-nav-btn" onClick={() => shiftMonth(-1)}>
-                ◀
-              </button>
-              <div className="month-title-box">
-                <h2 className="month-title">
-                  {viewYear}年 {viewMonth + 1}月
-                </h2>
-                <span className="month-total">今月の合計：{formatDuration(monthTotalMinutes)}</span>
-              </div>
-              <button type="button" className="month-nav-btn" onClick={() => shiftMonth(1)}>
-                ▶
-              </button>
-            </div>
-
-            <div className="weekday-row">
-              {orderedWeekdays.map((w) => (
-                <div
-                  key={w.label}
-                  className={`weekday-cell ${
-                    w.dayIndex === 0 ? 'sun' : w.dayIndex === 6 ? 'sat' : ''
-                  }`}
-                >
-                  {w.label}
-                </div>
-              ))}
-            </div>
-
-            <div className="calendar-grid">
-              {calendarCells.map((cell, i) => {
-                if (!cell.dateStr || !cell.day) {
-                  return <div key={`empty-${i}`} className="day-cell empty" />;
-                }
-                const summary = daySummaryMap[cell.dateStr];
-                const mins = summary ? summary.total : 0;
-                const level = getHeatLevel(mins);
-                const isSelected = cell.dateStr === selectedDate;
-                const isToday = cell.dateStr === todayStr;
-
-                return (
-                  <button
-                    key={cell.dateStr}
-                    type="button"
-                    className={`day-cell level-${level} ${isSelected ? 'selected' : ''} ${
-                      isToday ? 'today' : ''
-                    }`}
-                    onClick={() => handleSelectDate(cell.dateStr!)}
-                  >
-                    <span className="day-number">{cell.day}</span>
-                    <span className="day-minutes">{formatCompactTime(mins)}</span>
-                    {mins > 0 && (
-                      <span
-                        className="day-cat-dot"
-                        style={{ backgroundColor: summary.topColor }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="heat-legend">
-              <span>少</span>
-              <span className="legend-dot level-0" />
-              <span className="legend-dot level-1" />
-              <span className="legend-dot level-2" />
-              <span className="legend-dot level-3" />
-              <span className="legend-dot level-4" />
-              <span>多</span>
-            </div>
-          </section>
-
-          {/* 日別・週別・月別 積み上げ棒グラフカード */}
-          <section className="handdrawn-card chart-card">
-            <div className="chart-header">
-              <h3 className="form-heading">がんばりの棒グラフ</h3>
-              <div className="chart-switch">
-                <button
-                  type="button"
-                  className={barPeriod === 'day' ? 'active' : ''}
-                  onClick={() => setBarPeriod('day')}
-                >
-                  日別
-                </button>
-                <button
-                  type="button"
-                  className={barPeriod === 'week' ? 'active' : ''}
-                  onClick={() => setBarPeriod('week')}
-                >
-                  週別
-                </button>
-                <button
-                  type="button"
-                  className={barPeriod === 'month' ? 'active' : ''}
-                  onClick={() => setBarPeriod('month')}
-                >
-                  月別
-                </button>
-              </div>
-            </div>
-
-            <div className="bar-chart-caption">{chartSubtitle}</div>
-
-            <div className="chart-scroll-container" ref={chartScrollRef}>
-              <div
-                className="bars-area-scroll"
-                style={{ width: `${Math.max(100, activeBars.length * 62)}px` }}
-              >
-                {activeBars.map((bar) => {
-                  const totalHeightPct = Math.min(
-                    100,
-                    Math.round((bar.totalMinutes / maxBarMinutes) * 100)
-                  );
-
-                  return (
-                    <div key={bar.key} className="v-bar-col">
-                      <span className="v-bar-value">{formatHoursLabel(bar.totalMinutes)}</span>
-                      <div className="v-bar-track">
-                        {bar.totalMinutes > 0 && (
-                          <div
-                            className={`stacked-bar-fill ${bar.isHighlight ? 'highlight' : ''}`}
-                            style={{ height: `${totalHeightPct}%` }}
-                            title={`${bar.label}: ${formatDuration(bar.totalMinutes)}`}
-                          >
-                            {bar.segments.map((seg) => {
-                              const segPct = (seg.minutes / bar.totalMinutes) * 100;
-                              return (
-                                <div
-                                  key={seg.taskName}
-                                  className="bar-segment"
-                                  style={{
-                                    height: `${segPct}%`,
-                                    backgroundColor: seg.color,
-                                  }}
-                                  title={`${seg.taskName}: ${formatDuration(seg.minutes)}`}
-                                />
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                      <span className={`v-bar-label ${bar.isHighlight ? 'target-label' : ''}`}>
-                        {bar.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {categories.length > 0 && (
-              <div className="category-legend">
-                {categories.map((cat) => (
-                  <button
-                    key={cat.name}
-                    type="button"
-                    className="category-legend-btn"
-                    onClick={() => {
-                      handleTaskNameChange(cat.name);
-                      setSubTab('write');
-                    }}
-                    title="タップすると書き込むタブで色を選べます"
-                  >
-                    <span
-                      className="category-swatch"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    <span>{cat.name}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* 選択した日のきろく（メモ一覧） */}
-          <section className="handdrawn-card memo-sheet">
-            <div className="memo-header">
-              <span className="memo-date">{formatDateHeading(selectedDate)} のきろく</span>
-              <span className="memo-total">計 {formatDuration(dayTotalMinutes)}</span>
-            </div>
-
-            <ul className="handwritten-list">
-              {dayEntries.length === 0 ? (
-                <li className="handwritten-row empty-row">
-                  <span>まだ書き込みがありません</span>
-                </li>
-              ) : (
-                dayEntries.map((entry) => {
-                  const color = resolveColor(entry.taskName);
-                  return (
-                    <li key={entry.id} className="handwritten-row">
-                      <div className="row-left">
-                        <span className="bullet-mark" style={{ color }}>
-                          ●
-                        </span>
-                        <span className="row-task">{entry.taskName}</span>
-                      </div>
-                      <div className="row-right">
-                        <span
-                          className="row-time"
-                          style={{
-                            backgroundColor: `${color}22`,
-                            borderColor: color,
-                            color: '#2f2a24',
-                          }}
-                        >
-                          {formatDuration(entry.minutes)}
-                        </span>
-                        <button
-                          type="button"
-                          className="edit-entry-btn"
-                          onClick={() => startEditEntry(entry)}
-                        >
-                          編集
-                        </button>
-                        <button
-                          type="button"
-                          className="delete-entry-btn"
-                          onClick={() => {
-                            if (editingId === entry.id) cancelEdit();
-                            onDeleteEntry(entry.id);
-                          }}
-                          aria-label="削除"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-          </section>
-        </>
-      ) : (
-        /* 書き込むサブタブ */
+      {subTab === 'write' ? (
+        /* 「かく」サブタブ */
         <section className="handdrawn-card entry-form-card">
           <div className="form-title-row">
             <h3 className="form-heading">
@@ -853,7 +624,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                     key={opt.hex}
                     type="button"
                     className={`color-swatch-btn ${isSelected ? 'selected' : ''}`}
-                    style={{ backgroundColor: opt.hex }}
+                    style={buildColoredPencilStyle(opt.hex)}
                     onClick={() => handleColorPick(opt.hex)}
                     aria-label={opt.name}
                     title={opt.name}
@@ -936,6 +707,244 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
             </div>
           )}
         </section>
+      ) : (
+        /* 「きろく」サブタブ：1.カレンダー → 2.何月何日のきろく → 3.がんばりの棒グラフ */
+        <>
+          <section className="handdrawn-card calendar-card">
+            <div className="calendar-header">
+              <button type="button" className="month-nav-btn" onClick={() => shiftMonth(-1)}>
+                ◀
+              </button>
+              <div className="month-title-box">
+                <h2 className="month-title">
+                  {viewYear}年 {viewMonth + 1}月
+                </h2>
+                <span className="month-total">今月の合計：{formatDuration(monthTotalMinutes)}</span>
+              </div>
+              <button type="button" className="month-nav-btn" onClick={() => shiftMonth(1)}>
+                ▶
+              </button>
+            </div>
+
+            <div className="weekday-row">
+              {orderedWeekdays.map((w) => (
+                <div
+                  key={w.label}
+                  className={`weekday-cell ${
+                    w.dayIndex === 0 ? 'sun' : w.dayIndex === 6 ? 'sat' : ''
+                  }`}
+                >
+                  {w.label}
+                </div>
+              ))}
+            </div>
+
+            <div className="calendar-grid">
+              {calendarCells.map((cell, i) => {
+                if (!cell.dateStr || !cell.day) {
+                  return <div key={`empty-${i}`} className="day-cell empty" />;
+                }
+                const summary = daySummaryMap[cell.dateStr];
+                const mins = summary ? summary.total : 0;
+                const level = getHeatLevel(mins);
+                const isSelected = cell.dateStr === selectedDate;
+                const isToday = cell.dateStr === todayStr;
+
+                return (
+                  <button
+                    key={cell.dateStr}
+                    type="button"
+                    className={`day-cell level-${level} ${isSelected ? 'selected' : ''} ${
+                      isToday ? 'today' : ''
+                    }`}
+                    onClick={() => handleSelectDate(cell.dateStr!)}
+                  >
+                    <span className="day-number">{cell.day}</span>
+                    <span className="day-minutes">{formatCompactTime(mins)}</span>
+                    {mins > 0 && (
+                      <span
+                        className="day-cat-dot"
+                        style={{ backgroundColor: summary.topColor }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="heat-legend">
+              <span>少</span>
+              <span className="legend-dot level-0" />
+              <span className="legend-dot level-1" />
+              <span className="legend-dot level-2" />
+              <span className="legend-dot level-3" />
+              <span className="legend-dot level-4" />
+              <span>多</span>
+            </div>
+          </section>
+
+          <section className="handdrawn-card memo-sheet">
+            <div className="memo-header">
+              <span className="memo-date">{formatDateHeading(selectedDate)} のきろく</span>
+              <span className="memo-total">計 {formatDuration(dayTotalMinutes)}</span>
+            </div>
+
+            <ul className="handwritten-list">
+              {dayEntries.length === 0 ? (
+                <li className="handwritten-row empty-row">
+                  <span>まだ書き込みがありません</span>
+                </li>
+              ) : (
+                dayEntries.map((entry) => {
+                  const color = resolveColor(entry.taskName);
+                  return (
+                    <li key={entry.id} className="handwritten-row">
+                      <div className="row-left">
+                        <span className="bullet-mark" style={{ color }}>
+                          ●
+                        </span>
+                        <span className="row-task">{entry.taskName}</span>
+                      </div>
+                      <div className="row-right">
+                        <span
+                          className="row-time"
+                          style={{
+                            backgroundColor: `${color}22`,
+                            borderColor: color,
+                            color: '#2f2a24',
+                          }}
+                        >
+                          {formatDuration(entry.minutes)}
+                        </span>
+                        <button
+                          type="button"
+                          className="edit-entry-btn"
+                          onClick={() => startEditEntry(entry)}
+                        >
+                          編集
+                        </button>
+                        <button
+                          type="button"
+                          className="delete-entry-btn"
+                          onClick={() => {
+                            if (editingId === entry.id) cancelEdit();
+                            onDeleteEntry(entry.id);
+                          }}
+                          aria-label="削除"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </section>
+
+          <section className="handdrawn-card chart-card">
+            <div className="chart-header">
+              <h3 className="form-heading">がんばりの棒グラフ</h3>
+              <div className="chart-switch">
+                <button
+                  type="button"
+                  className={barPeriod === 'day' ? 'active' : ''}
+                  onClick={() => setBarPeriod('day')}
+                >
+                  日別
+                </button>
+                <button
+                  type="button"
+                  className={barPeriod === 'week' ? 'active' : ''}
+                  onClick={() => setBarPeriod('week')}
+                >
+                  週別
+                </button>
+                <button
+                  type="button"
+                  className={barPeriod === 'month' ? 'active' : ''}
+                  onClick={() => setBarPeriod('month')}
+                >
+                  月別
+                </button>
+              </div>
+            </div>
+
+            <div className="bar-chart-caption">{chartSubtitle}</div>
+
+            <div className="chart-scroll-container" ref={chartScrollRef}>
+              <div
+                className="bars-area-scroll"
+                style={{ width: `${Math.max(100, activeBars.length * 64)}px` }}
+              >
+                {activeBars.map((bar) => {
+                  const totalHeightPct = Math.min(
+                    100,
+                    Math.round((bar.totalMinutes / maxBarMinutes) * 100)
+                  );
+
+                  return (
+                    <div key={bar.key} className="v-bar-col">
+                      <span className="v-bar-value">{formatHoursLabel(bar.totalMinutes)}</span>
+                      <div className="v-bar-track">
+                        {bar.totalMinutes > 0 && (
+                          <div
+                            className={`stacked-bar-fill pencil-bar ${
+                              bar.isHighlight ? 'highlight' : ''
+                            }`}
+                            style={{ height: `${totalHeightPct}%` }}
+                            title={`${bar.label}: ${formatDuration(bar.totalMinutes)}`}
+                          >
+                            {bar.segments.map((seg) => {
+                              const segPct = (seg.minutes / bar.totalMinutes) * 100;
+                              return (
+                                <div
+                                  key={seg.taskName}
+                                  className="bar-segment pencil-segment"
+                                  style={{
+                                    height: `${segPct}%`,
+                                    ...buildColoredPencilStyle(seg.color),
+                                  }}
+                                  title={`${seg.taskName}: ${formatDuration(seg.minutes)}`}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                      <span className={`v-bar-label ${bar.isHighlight ? 'target-label' : ''}`}>
+                        {bar.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {categories.length > 0 && (
+              <div className="category-legend">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    className="category-legend-btn"
+                    onClick={() => {
+                      handleTaskNameChange(cat.name);
+                      setSubTab('write');
+                    }}
+                    title="タップすると「かく」タブで色を選べます"
+                  >
+                    <span
+                      className="category-swatch"
+                      style={buildColoredPencilStyle(cat.color)}
+                    />
+                    <span>{cat.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
       )}
     </div>
   );
