@@ -64,7 +64,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           <div className="profile-icon">📓</div>
           <div className="profile-input-wrap">
             <label className="small-label" htmlFor="user-name-input">
-              このノートのぬし
+              このノートのあるじ
             </label>
             <input
               id="user-name-input"
@@ -80,13 +80,13 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
 
         <div className="summary-grid">
           <div className="summary-box">
-            <span className="summary-label">つみあげ時間</span>
+            <span className="summary-label">きろく時間</span>
             <strong className="summary-value">
               {formatHoursAndMinutes(stats.totalMinutes)}
             </strong>
           </div>
           <div className="summary-box">
-            <span className="summary-label">書いた日数</span>
+            <span className="summary-label">かいた日数</span>
             <strong className="summary-value">{stats.uniqueDays} 日</strong>
           </div>
           <div className="summary-box">
@@ -141,21 +141,21 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               className={settings.inputMode === 'manual' ? 'active' : ''}
               onClick={() => onUpdateSettings({ ...settings, inputMode: 'manual' })}
             >
-              ぱぱっと手書き入力
+              自分で入力
             </button>
             <button
               type="button"
               className={settings.inputMode === 'timer' ? 'active' : ''}
               onClick={() => onUpdateSettings({ ...settings, inputMode: 'timer' })}
             >
-              ストップウォッチで計測
+              タイマーで計測
             </button>
           </div>
         </div>
 
         <div className="setting-item">
           <label className="setting-label" htmlFor="minutes-per-stamp">
-            スタンプがポンッと押される間隔
+            スタンプが押される間隔
           </label>
           <select
             id="minutes-per-stamp"
@@ -168,10 +168,10 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               })
             }
           >
-            <option value={30}>30分ごと（ポンポンたまる）</option>
-            <option value={60}>1時間ごと（いつものペース）</option>
-            <option value={120}>2時間ごと（じっくり）</option>
-            <option value={180}>3時間ごと（どっしり）</option>
+            <option value={30}>30分ごと</option>
+            <option value={60}>1時間ごと</option>
+            <option value={120}>2時間ごと</option>
+            <option value={180}>3時間ごと</option>
           </select>
         </div>
 
@@ -196,7 +196,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
         <h2 className="card-title">ノートの控え・おそうじ</h2>
         <div className="data-actions">
           <button type="button" className="secondary-btn" onClick={handleExportJson}>
-            ノートの控えを保存（JSON）
+            ノートの控えを保存
           </button>
           <button type="button" className="danger-btn" onClick={handleReset}>
             ノートをまっさらにする

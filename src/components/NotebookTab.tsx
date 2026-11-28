@@ -526,7 +526,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     barPeriod === 'day'
       ? '横スクロールで過去の日付も確認できます'
       : barPeriod === 'week'
-      ? `${weekStart === 'mon' ? '月曜' : '日曜'}はじまりの週ごと（横スクロール可）`
+      ? `横スクロールで過去の週も確認できます`
       : '横スクロールで過去の月も確認できます';
 
   return (
@@ -590,7 +590,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
               id="task-name-input"
               type="text"
               className="text-input"
-              placeholder="例：英単語、プログラミング、読書..."
+              placeholder="例：H×Hを読む、SAAの学習をする、H×Hを読む..."
               value={taskName}
               onChange={(e) => handleTaskNameChange(e.target.value)}
             />
@@ -615,7 +615,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
           </div>
 
           <div className="field-group">
-            <span className="field-label">カテゴリーの色をえらぶ（8色）</span>
+            <span className="field-label">色をえらぶ</span>
             <div className="color-picker-grid" role="radiogroup" aria-label="カテゴリーの色">
               {CATEGORY_COLOR_OPTIONS.map((opt) => {
                 const isSelected = selectedColor === opt.hex;
@@ -670,7 +670,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                 className="primary-btn"
                 disabled={!taskName.trim() || Number(hours) * 60 + Number(minutes) <= 0}
               >
-                {editingId ? '変更を保存する' : 'ノートに記録する'}
+                {editingId ? '変更を保存する' : 'のーとに記録する'}
               </button>
             </form>
           ) : (
@@ -792,7 +792,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
             <ul className="handwritten-list">
               {dayEntries.length === 0 ? (
                 <li className="handwritten-row empty-row">
-                  <span>まだ書き込みがありません</span>
+                  <span>まだきろくがありません</span>
                 </li>
               ) : (
                 dayEntries.map((entry) => {

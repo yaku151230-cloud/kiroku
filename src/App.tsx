@@ -93,7 +93,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <h1 className="app-title">つみあげ手帳</h1>
+        <h1 className="app-title">きろく</h1>
         <span className="app-owner">{settings.userName} のノート</span>
       </header>
 

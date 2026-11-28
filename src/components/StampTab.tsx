@@ -31,18 +31,18 @@ const NORMAL_STAMPS: StampDesign[] = [
   { id: 'star', label: 'ほし', rarity: 'normal', color: '#d4941a', bg: '#fffbf0' },
   { id: 'smile', label: 'にこちゃん', rarity: 'normal', color: '#3f7d58', bg: '#f2faf5' },
   { id: 'pencil', label: 'えんぴつ', rarity: 'normal', color: '#4776b8', bg: '#f2f7fd' },
-  { id: 'ok', label: 'OK!', rarity: 'normal', color: '#c85a32', bg: '#fff6f2' },
+  { id: 'ok', label: 'おっけぃ', rarity: 'normal', color: '#c85a32', bg: '#fff6f2' },
 ];
 
 const UNCOMMON_STAMPS: StampDesign[] = [
-  { id: 'double-star', label: 'きらり二重星', rarity: 'uncommon', color: '#9b59b6', bg: '#faf2fd' },
+  { id: 'double-star', label: 'きらきらぼし', rarity: 'uncommon', color: '#9b59b6', bg: '#faf2fd' },
   { id: 'clover', label: 'よつば', rarity: 'uncommon', color: '#248a5a', bg: '#ecfaf2' },
   { id: 'ribbon-badge', label: 'がんばりバッジ', rarity: 'uncommon', color: '#d65a84', bg: '#fff0f5' },
 ];
 
 const ULTRA_STAMPS: StampDesign[] = [
-  { id: 'royal-crown', label: '伝説の王冠', rarity: 'ultra', color: '#c98200', bg: '#fff3c4' },
-  { id: 'super-hanamaru', label: '金の特大はなまる', rarity: 'ultra', color: '#d6336c', bg: '#ffe8f0' },
+  { id: 'royal-crown', label: '勇者のおうかん', rarity: 'ultra', color: '#c98200', bg: '#fff3c4' },
+  { id: 'super-hanamaru', label: '黄金のはなまる', rarity: 'ultra', color: '#d6336c', bg: '#ffe8f0' },
 ];
 
 function pickRandomStampDesign(): StampDesign {
@@ -330,9 +330,9 @@ export const StampTab: React.FC<StampTabProps> = ({
   }, [earnedStamps]);
 
   const getRarityLabel = (rarity: Rarity) => {
-    if (rarity === 'ultra') return '超レア（約100個に1つ）';
-    if (rarity === 'uncommon') return 'ちょいレア（約30個に1つ）';
-    return 'ふつう';
+    if (rarity === 'ultra') return 'げきれあ';
+    if (rarity === 'uncommon') return 'れあ';
+    return 'のーまる';
   };
 
   return (
@@ -340,8 +340,8 @@ export const StampTab: React.FC<StampTabProps> = ({
       <section className="handdrawn-card stamp-summary-card">
         <div className="stamp-summary-top">
           <div>
-            <h2 className="form-heading">がんばりスタンプ帳</h2>
-            <p className="stamp-sub">{unitMinutes}分ごとに手書きスタンプが1つ押されます</p>
+            <h2 className="form-heading">スタンプ帳</h2>
+            <p className="stamp-sub">{unitMinutes}分ごとにスタンプが1つ押されます</p>
           </div>
           <div className="stamp-count-pill">
             <strong>{earnedStamps.length}</strong> 個獲得
@@ -362,8 +362,8 @@ export const StampTab: React.FC<StampTabProps> = ({
         </div>
 
         <div className="stamp-meta-row">
-          <span>ちょいレア（1/30）：{raritySummary.uncommon} 個</span>
-          <span>超レア（1/100）：{raritySummary.ultra} 個</span>
+          <span>ちょいレア：{raritySummary.uncommon} 個</span>
+          <span>超レア：{raritySummary.ultra} 個</span>
         </div>
       </section>
 
@@ -453,7 +453,7 @@ export const StampTab: React.FC<StampTabProps> = ({
             </button>
           </div>
           <p className="speech-text">
-            {getRarityLabel(selectedStamp.design.rarity)} — {selectedStamp.dateLabel || '記録日'} に押されたよ！
+            {getRarityLabel(selectedStamp.design.rarity)} — {selectedStamp.dateLabel || '記録日'} に押された！
           </p>
         </section>
       )}
