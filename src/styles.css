@@ -12,10 +12,18 @@
   --font-base: "Zen Maru Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -27,6 +35,7 @@ body {
 
 .app-shell {
   max-width: 480px;
+  width: 100%;
   min-height: 100dvh;
   margin: 0 auto;
   display: flex;
@@ -62,12 +71,17 @@ body {
 
 .app-main {
   flex: 1;
+  min-width: 0;
   padding: 12px 12px 86px;
 }
 
 /* 手描き風カード共通 */
 .handdrawn-card,
 .mypage-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   background: var(--card-white);
   border: 2px solid var(--sketch-border);
   border-radius: 14px 12px 15px 11px / 11px 14px 12px 15px;
@@ -267,25 +281,23 @@ body {
   margin-bottom: 10px;
 }
 
-/* 積み上げ縦棒グラフ（日別7 / 月別12 / 年別5） */
-.bars-area {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-  align-items: end;
-  height: 160px;
-  padding-top: 18px;
+/* 横スクロール棒グラフ（棒の間隔を広めに確保） */
+.chart-scroll-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+}
+
+.bars-area-scroll {
+  min-width: 100%;
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  height: 166px;
+  padding: 18px 6px 0;
   border-bottom: 2px solid var(--sketch-border);
-}
-
-.bars-area.bars-12 {
-  grid-template-columns: repeat(12, 1fr);
-  gap: 3px;
-}
-
-.bars-area.bars-5 {
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
 }
 
 .v-bar-col {
@@ -297,16 +309,17 @@ body {
   min-width: 0;
 }
 
+.bars-area-scroll .v-bar-col {
+  flex: 0 0 46px;
+  width: 46px;
+}
+
 .v-bar-value {
   font-size: 0.62rem;
   font-weight: 700;
   color: var(--ink-dark);
   margin-bottom: 3px;
   white-space: nowrap;
-}
-
-.bars-area.bars-12 .v-bar-value {
-  font-size: 0.55rem;
 }
 
 .v-bar-track {
@@ -332,6 +345,18 @@ body {
   box-shadow: 0 0 0 2px rgba(224, 122, 63, 0.35);
 }
 
+/* 色鉛筆風の棒グラフ・スウォッチ */
+.pencil-bar {
+  background: transparent;
+}
+
+.pencil-segment {
+  position: relative;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+}
+
 .bar-segment {
   width: 100%;
   min-height: 2px;
@@ -344,10 +369,6 @@ body {
   margin-top: 4px;
   color: var(--ink-muted);
   white-space: nowrap;
-}
-
-.bars-area.bars-12 .v-bar-label {
-  font-size: 0.62rem;
 }
 
 .v-bar-label.target-label {
@@ -365,12 +386,18 @@ body {
   border-top: 1px dashed var(--border-soft);
 }
 
-.category-legend-item {
+.category-legend-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   font-family: var(--font-hand);
   font-size: 0.8rem;
+  background: var(--bg-paper);
+  border: 1px dashed var(--border-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--ink-dark);
+  cursor: pointer;
 }
 
 .category-swatch {
@@ -463,6 +490,17 @@ body {
   font-weight: 700;
 }
 
+.edit-entry-btn {
+  background: var(--bg-paper);
+  border: 1px solid var(--sketch-border);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-dark);
+  cursor: pointer;
+}
+
 .delete-entry-btn {
   background: none;
   border: none;
@@ -472,7 +510,57 @@ body {
   padding: 0 4px;
 }
 
-/* 入力フォーム */
+/* サブタブ */
+.subtab-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.subtab-btn {
+  font-family: var(--font-hand);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--sketch-border);
+  background: var(--card-white);
+  color: var(--ink-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subtab-btn.active {
+  background: var(--accent-green);
+  color: #fff;
+  box-shadow: 2px 2px 0 var(--sketch-border);
+}
+
+/* 入力フォーム＆日付はみ出し防止 */
+.entry-form-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.entry-form-card form {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.form-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
 .form-heading,
 .card-title {
   font-family: var(--font-hand);
@@ -481,7 +569,26 @@ body {
   margin-bottom: 10px;
 }
 
+.form-title-row .form-heading {
+  margin-bottom: 0;
+}
+
+.cancel-edit-btn {
+  background: none;
+  border: 1px dashed var(--sketch-border);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-family: var(--font-hand);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 .field-group {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin-bottom: 12px;
 }
 
@@ -496,7 +603,10 @@ body {
 
 .text-input,
 .select-input {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 9px 12px;
   border: 1.5px solid var(--sketch-border);
   border-radius: 10px;
@@ -504,6 +614,16 @@ body {
   font-size: 0.98rem;
   background: #fff;
   color: var(--ink-dark);
+}
+
+.date-picker-input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .chip-row {
@@ -536,10 +656,13 @@ body {
 .time-inputs {
   display: flex;
   gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 
 .time-box {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -551,15 +674,18 @@ body {
 
 .time-box input {
   width: 100%;
+  min-width: 0;
   border: none;
   font-family: var(--font-hand);
   font-size: 1.05rem;
   font-weight: 700;
   text-align: right;
+  background: transparent;
 }
 
 .primary-btn {
   width: 100%;
+  max-width: 100%;
   padding: 11px;
   border: 2px solid var(--sketch-border);
   border-radius: 12px;
@@ -582,8 +708,9 @@ body {
   border-radius: 10px;
   background: var(--bg-paper);
   color: var(--ink-dark);
+  font-family: var(--font-hand);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 
@@ -593,8 +720,9 @@ body {
   border-radius: 10px;
   background: #fff5f5;
   color: var(--stamp-red);
+  font-family: var(--font-hand);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 
@@ -617,143 +745,6 @@ body {
   margin-bottom: 12px;
 }
 
-/* 教室タブ */
-.blackboard {
-  background: #274c37;
-  color: #f4f7f5;
-  border: 5px solid #8b5a2b;
-  border-radius: 14px;
-  padding: 14px;
-  margin-bottom: 14px;
-}
-
-.blackboard-title {
-  font-family: var(--font-hand);
-  font-weight: 700;
-  font-size: 1.05rem;
-  margin-bottom: 8px;
-}
-
-.blackboard-stats {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.82rem;
-  margin-bottom: 8px;
-}
-
-.progress-track {
-  height: 8px;
-  background: rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: #ffd166;
-  transition: width 0.3s ease;
-}
-
-.classroom-floor {
-  background: #ece2d0;
-  border: 2px solid var(--sketch-border);
-  border-radius: 14px;
-  padding: 14px;
-  min-height: 240px;
-}
-
-.empty-classroom {
-  text-align: center;
-  padding: 48px 12px;
-}
-
-.empty-classroom-title {
-  font-family: var(--font-hand);
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.empty-classroom-sub {
-  font-size: 0.85rem;
-  color: var(--ink-muted);
-  line-height: 1.5;
-}
-
-.desk-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.desk-item {
-  position: relative;
-  background: var(--card-white);
-  border: 2px solid var(--sketch-border);
-  border-radius: 12px;
-  padding: 10px 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
-
-.desk-item.selected {
-  border-color: var(--accent-orange);
-}
-
-.student-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 1.4rem;
-}
-
-.student-name {
-  font-family: var(--font-hand);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.student-badge {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  font-size: 0.68rem;
-  color: var(--ink-muted);
-}
-
-.student-speech-card {
-  margin-top: 12px;
-  background: var(--card-white);
-  border: 2px solid var(--accent-orange);
-  border-radius: 14px;
-  padding: 12px;
-}
-
-.speech-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-  font-size: 0.88rem;
-}
-
-.close-speech-btn {
-  background: none;
-  border: none;
-  color: var(--ink-muted);
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.speech-text {
-  font-family: var(--font-hand);
-  font-size: 0.98rem;
-}
-
 /* マイページ */
 .profile-row {
   display: flex;
@@ -771,10 +762,12 @@ body {
   display: grid;
   place-items: center;
   font-size: 1.5rem;
+  flex-shrink: 0;
 }
 
 .profile-input-wrap {
   flex: 1;
+  min-width: 0;
 }
 
 .summary-grid {
@@ -842,8 +835,10 @@ body {
   background: transparent;
   padding: 8px;
   border-radius: 7px;
+  font-family: var(--font-hand);
+  font-size: 0.9rem;
   font-weight: 700;
-  font-size: 0.85rem;
+  letter-spacing: 0.03em;
   color: var(--ink-muted);
   cursor: pointer;
 }
@@ -852,6 +847,33 @@ body {
   background: var(--card-white);
   color: var(--ink-dark);
   border: 1px solid var(--border-soft);
+}
+
+.setting-item.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.setting-item.toggle-row .setting-label {
+  margin-bottom: 0;
+}
+
+.toggle-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sketch-border);
+  background: var(--bg-paper);
+  font-family: var(--font-hand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-dark);
+  cursor: pointer;
+}
+
+.toggle-chip.on {
+  background: var(--accent-green);
+  color: #fff;
 }
 
 .data-actions {
@@ -931,22 +953,7 @@ body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-.category-legend-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-hand);
-  font-size: 0.8rem;
-  background: var(--bg-paper);
-  border: 1px dashed var(--border-soft);
-  border-radius: 999px;
-  padding: 2px 8px;
-  color: var(--ink-dark);
-  cursor: pointer;
-}
-
-
-/* 50マススタンプ帳（手書きSVG＆レア演出） */
+/* 50マススタンプ帳（手書きSVG＆レア演出・コンパクト5×10） */
 .stamp-summary-top {
   display: flex;
   justify-content: space-between;
@@ -1020,223 +1027,6 @@ body {
 .stamp-50-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-}
-
-.stamp-slot {
-  position: relative;
-  aspect-ratio: 1 / 1.08;
-  border-radius: 10px;
-  border: 1.5px dashed var(--border-soft);
-  background: var(--bg-paper);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-}
-
-.slot-num {
-  font-size: 0.65rem;
-  color: #aba194;
-}
-
-.stamp-slot.stamped {
-  border-style: solid;
-  border-width: 1.5px;
-  cursor: pointer;
-}
-
-.stamp-slot.stamped.rarity-uncommon {
-  box-shadow: inset 0 0 0 1.5px rgba(155, 89, 182, 0.35);
-}
-
-.stamp-slot.stamped.rarity-ultra {
-  border-width: 2px;
-  box-shadow:
-    0 0 0 2px #ffd43b,
-    0 0 10px rgba(255, 190, 11, 0.65);
-  background-image: linear-gradient(135deg, #fff5cc 0%, #ffe8f0 50%, #e7f5ff 100%) !important;
-}
-
-.stamp-date-tag {
-  position: absolute;
-  top: 2px;
-  left: 3px;
-  font-size: 0.56rem;
-  font-weight: 700;
-  color: var(--ink-muted);
-  line-height: 1;
-}
-
-.ultra-star-badge {
-  position: absolute;
-  top: 1px;
-  right: 3px;
-  font-size: 0.68rem;
-  color: #e67700;
-  line-height: 1;
-}
-
-.stamp-svg-wrap {
-  width: 82%;
-  height: 74%;
-  display: grid;
-  place-items: center;
-  margin-top: 6px;
-}
-
-.stamp-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.stamp-detail-card {
-  border-color: var(--accent-orange);
-}
-
-/* 横スクロール棒グラフ */
-.chart-scroll-container {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 4px;
-}
-
-.bars-area-scroll {
-  min-width: 100%;
-  display: flex;
-  gap: 8px;
-  align-items: flex-end;
-  height: 162px;
-  padding-top: 18px;
-  border-bottom: 2px solid var(--sketch-border);
-}
-
-.bars-area-scroll .v-bar-col {
-  flex: 1 0 38px;
-  min-width: 38px;
-}
-
-/* 編集ボタン＆フォームヘッダー */
-.edit-entry-btn {
-  background: var(--bg-paper);
-  border: 1px solid var(--sketch-border);
-  border-radius: 6px;
-  padding: 2px 7px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--ink-dark);
-  cursor: pointer;
-}
-
-.form-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.form-title-row .form-heading {
-  margin-bottom: 0;
-}
-
-.cancel-edit-btn {
-  background: none;
-  border: 1px dashed var(--sketch-border);
-  border-radius: 8px;
-  padding: 3px 8px;
-  font-family: var(--font-hand);
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-  cursor: pointer;
-}
-
-/* マイページ設定トグル */
-.setting-item.toggle-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.setting-item.toggle-row .setting-label {
-  margin-bottom: 0;
-}
-
-.toggle-chip {
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--sketch-border);
-  background: var(--bg-paper);
-  font-family: var(--font-hand);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--ink-dark);
-  cursor: pointer;
-}
-
-.toggle-chip.on {
-  background: var(--accent-green);
-  color: #fff;
-}
-
-/* サブタブ */
-.subtab-bar {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.subtab-btn {
-  font-family: var(--font-hand);
-  font-size: 0.86rem;
-  font-weight: 700;
-  padding: 8px 10px;
-  border-radius: 12px;
-  border: 1.5px solid var(--sketch-border);
-  background: var(--card-white);
-  color: var(--ink-muted);
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.subtab-btn.active {
-  background: var(--accent-green);
-  color: #fff;
-  box-shadow: 2px 2px 0 var(--sketch-border);
-}
-
-/* 横スクロール棒グラフ（棒の間隔を広めに確保） */
-.chart-scroll-container {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 6px;
-}
-
-.bars-area-scroll {
-  min-width: 100%;
-  display: flex;
-  gap: 16px;
-  align-items: flex-end;
-  height: 166px;
-  padding: 18px 6px 0;
-  border-bottom: 2px solid var(--sketch-border);
-}
-
-.bars-area-scroll .v-bar-col {
-  flex: 0 0 46px;
-  width: 46px;
-}
-
-/* 5×10 スタンプをコンパクトにしてスクロール量を抑える */
-.stamp-50-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
 }
 
@@ -1257,6 +1047,24 @@ body {
 .slot-num {
   font-size: 0.58rem;
   color: #aba194;
+}
+
+.stamp-slot.stamped {
+  border-style: solid;
+  border-width: 1.5px;
+  cursor: pointer;
+}
+
+.stamp-slot.stamped.rarity-uncommon {
+  box-shadow: inset 0 0 0 1.5px rgba(155, 89, 182, 0.35);
+}
+
+.stamp-slot.stamped.rarity-ultra {
+  border-width: 2px;
+  box-shadow:
+    0 0 0 2px #ffd43b,
+    0 0 10px rgba(255, 190, 11, 0.65);
+  background-image: linear-gradient(135deg, #fff5cc 0%, #ffe8f0 50%, #e7f5ff 100%) !important;
 }
 
 .stamp-date-tag {
@@ -1286,33 +1094,33 @@ body {
   margin-top: 4px;
 }
 
-/* 日付入力欄の幅はみ出し防止 */
-.entry-form-card .field-group {
-  min-width: 0;
-}
-
-.date-picker-input {
-  display: block;
+.stamp-svg {
   width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
+  height: 100%;
+  overflow: visible;
 }
 
-/* 色鉛筆風の棒グラフ・スウォッチ */
-.pencil-bar {
-  background: transparent;
+.stamp-detail-card {
+  border-color: var(--accent-orange);
 }
 
-.pencil-segment {
-  position: relative;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+.speech-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.88rem;
 }
 
-/* マイページ設定ボタンの手書きフォント化 */
-.segmented-control button {
+.close-speech-btn {
+  background: none;
+  border: none;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.speech-text {
   font-family: var(--font-hand);
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-size: 0.98rem;
 }
