@@ -16,8 +16,8 @@ export interface AppSettings {
   inputMode: InputMode;
   userName: string;
   weekStart: WeekStartDay;
-  minutesPerStamp: number; // スタンプが1つ押される分数（デフォルト60分）
-  showStampDates: boolean; // スタンプに日付を表示するか
+  minutesPerStamp: number;
+  showStampDates: boolean;
 }
 
 export interface CategoryColorOption {

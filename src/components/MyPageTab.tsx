@@ -52,7 +52,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
   };
 
   const handleReset = () => {
-    if (window.confirm('これまでの記録と設定をすべて消去しますか？')) {
+    if (window.confirm('これまでのノートとせっていをぜんぶ消すけど大丈夫？')) {
       onResetAll();
     }
   };
@@ -64,7 +64,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           <div className="profile-icon">📓</div>
           <div className="profile-input-wrap">
             <label className="small-label" htmlFor="user-name-input">
-              なまえ
+              このノートのぬし
             </label>
             <input
               id="user-name-input"
@@ -80,25 +80,25 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
 
         <div className="summary-grid">
           <div className="summary-box">
-            <span className="summary-label">累計時間</span>
+            <span className="summary-label">つみあげ時間</span>
             <strong className="summary-value">
               {formatHoursAndMinutes(stats.totalMinutes)}
             </strong>
           </div>
           <div className="summary-box">
-            <span className="summary-label">記録した日数</span>
+            <span className="summary-label">書いた日数</span>
             <strong className="summary-value">{stats.uniqueDays} 日</strong>
           </div>
           <div className="summary-box">
-            <span className="summary-label">記録の数</span>
-            <strong className="summary-value">{stats.totalCount} 件</strong>
+            <span className="summary-label">きろくの数</span>
+            <strong className="summary-value">{stats.totalCount} 回</strong>
           </div>
         </div>
       </section>
 
       {stats.taskRanking.length > 0 && (
         <section className="mypage-card">
-          <h2 className="card-title">よくやったこと（上位5件）</h2>
+          <h2 className="card-title">よくがんばったこと（ベスト5）</h2>
           <ul className="ranking-list">
             {stats.taskRanking.map(([name, min]) => (
               <li key={name} className="ranking-item">
@@ -111,51 +111,51 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
       )}
 
       <section className="mypage-card">
-        <h2 className="card-title">せってい</h2>
+        <h2 className="card-title">ノートのかたち・せってい</h2>
 
         <div className="setting-item">
-          <span className="setting-label">1週間の始まり</span>
+          <span className="setting-label">1週間のスタート曜日</span>
           <div className="segmented-control">
             <button
               type="button"
               className={settings.weekStart === 'sun' ? 'active' : ''}
               onClick={() => onUpdateSettings({ ...settings, weekStart: 'sun' })}
             >
-              日曜始まり
+              日曜からはじめる
             </button>
             <button
               type="button"
               className={settings.weekStart === 'mon' ? 'active' : ''}
               onClick={() => onUpdateSettings({ ...settings, weekStart: 'mon' })}
             >
-              月曜始まり
+              月曜からはじめる
             </button>
           </div>
         </div>
 
         <div className="setting-item">
-          <span className="setting-label">記録の入力方法</span>
+          <span className="setting-label">書きこみスタイル</span>
           <div className="segmented-control">
             <button
               type="button"
               className={settings.inputMode === 'manual' ? 'active' : ''}
               onClick={() => onUpdateSettings({ ...settings, inputMode: 'manual' })}
             >
-              手入力
+              ぱぱっと手書き入力
             </button>
             <button
               type="button"
               className={settings.inputMode === 'timer' ? 'active' : ''}
               onClick={() => onUpdateSettings({ ...settings, inputMode: 'timer' })}
             >
-              タイマー
+              ストップウォッチで計測
             </button>
           </div>
         </div>
 
         <div className="setting-item">
           <label className="setting-label" htmlFor="minutes-per-stamp">
-            スタンプが1つ押される時間
+            スタンプがポンッと押される間隔
           </label>
           <select
             id="minutes-per-stamp"
@@ -168,15 +168,15 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               })
             }
           >
-            <option value={30}>30分ごと（たまりやすい）</option>
-            <option value={60}>1時間ごと（標準）</option>
-            <option value={120}>2時間ごと</option>
-            <option value={180}>3時間ごと</option>
+            <option value={30}>30分ごと（ポンポンたまる）</option>
+            <option value={60}>1時間ごと（いつものペース）</option>
+            <option value={120}>2時間ごと（じっくり）</option>
+            <option value={180}>3時間ごと（どっしり）</option>
           </select>
         </div>
 
         <div className="setting-item toggle-row">
-          <span className="setting-label">スタンプに日付を表示する</span>
+          <span className="setting-label">スタンプのわきに日付を書く</span>
           <button
             type="button"
             className={`toggle-chip ${settings.showStampDates ? 'on' : ''}`}
@@ -187,19 +187,19 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               })
             }
           >
-            {settings.showStampDates ? '表示する' : '隠す'}
+            {settings.showStampDates ? '書く' : '書かない'}
           </button>
         </div>
       </section>
 
       <section className="mypage-card">
-        <h2 className="card-title">データ管理</h2>
+        <h2 className="card-title">ノートの控え・おそうじ</h2>
         <div className="data-actions">
           <button type="button" className="secondary-btn" onClick={handleExportJson}>
-            バックアップを保存（JSON）
+            ノートの控えを保存（JSON）
           </button>
           <button type="button" className="danger-btn" onClick={handleReset}>
-            すべてのデータをリセット
+            ノートをまっさらにする
           </button>
         </div>
       </section>
