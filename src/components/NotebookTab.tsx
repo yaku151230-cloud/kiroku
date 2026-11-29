@@ -22,6 +22,7 @@ type NotebookSubTab = 'write' | 'log';
 
 const ALL_WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const DEFAULT_COLOR = CATEGORY_COLOR_OPTIONS[0].hex;
+const PANE_GAP_PX = 16;
 
 function toDateStr(year: number, monthIndex: number, day: number): string {
   const m = String(monthIndex + 1).padStart(2, '0');
@@ -126,8 +127,11 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
   const [hours, setHours] = useState<string>('0');
   const [minutes, setMinutes] = useState<string>('30');
 
+  // 画面オフ・バックグラウンド中でも正確な経過時間を出せるよう開始タイムスタンプで管理
   const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [accumulatedSeconds, setAccumulatedSeconds] = useState<number>(0);
+  const [runningSinceMs, setRunningSinceMs] = useState<number | null>(null);
+  const [displaySeconds, setDisplaySeconds] = useState<number>(0);
 
   const [dragOffsetX, setDragOffsetX] = useState<number>(0);
   const [isDraggingSubTab, setIsDraggingSubTab] = useState<boolean>(false);
@@ -146,6 +150,41 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     return categoryColors[name] || DEFAULT_COLOR;
   };
 
+  const calcCurrentElapsedSeconds = (nowMs: number = Date.now()): number => {
+    if (!isRunning || runningSinceMs === null) {
+      return accumulatedSeconds;
+    }
+    const diffSec = Math.max(0, Math.floor((nowMs - runningSinceMs) / 1000));
+    return accumulatedSeconds + diffSec;
+  };
+
+  const pauseTimerIfRunning = () => {
+    if (!isRunning) return;
+    const now = Date.now();
+    const diffSec =
+      runningSinceMs !== null ? Math.max(0, Math.floor((now - runningSinceMs) / 1000)) : 0;
+    setAccumulatedSeconds((prev) => prev + diffSec);
+    setRunningSinceMs(null);
+    setIsRunning(false);
+    setDisplaySeconds(accumulatedSeconds + diffSec);
+  };
+
+  const handleToggleTimer = () => {
+    if (isRunning) {
+      pauseTimerIfRunning();
+    } else {
+      setRunningSinceMs(Date.now());
+      setIsRunning(true);
+    }
+  };
+
+  const handleResetTimer = () => {
+    setIsRunning(false);
+    setRunningSinceMs(null);
+    setAccumulatedSeconds(0);
+    setDisplaySeconds(0);
+  };
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (pageRef.current) {
@@ -161,15 +200,30 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
   };
 
   useEffect(() => {
+    setDisplaySeconds(calcCurrentElapsedSeconds());
     if (!isRunning) return;
-    const timer = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isRunning]);
+
+    const syncElapsed = () => {
+      setDisplaySeconds(calcCurrentElapsedSeconds());
+    };
+
+    const timer = window.setInterval(syncElapsed, 500);
+    const handleVisibilityOrFocus = () => {
+      syncElapsed();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+    };
+  }, [isRunning, accumulatedSeconds, runningSinceMs]);
 
   useEffect(() => {
-    setIsRunning(false);
+    pauseTimerIfRunning();
   }, [inputMode]);
 
   useEffect(() => {
@@ -178,7 +232,6 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     el.scrollLeft = el.scrollWidth;
   }, [barPeriod, entries.length, subTab]);
 
-  // 連結トラック（幅200%）上の1ペイン分の幅（px）
   const getPaneWidth = () => {
     return viewportRef.current?.clientWidth || window.innerWidth || 360;
   };
@@ -218,14 +271,12 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
 
     const paneWidth = getPaneWidth();
     if (subTab === 'write') {
-      // 「かく」から左へスワイプ（dx < 0）：指の移動量（dx）そのままに右から「きろく」が入ってくる
       if (dx < 0) {
         setDragOffsetX(Math.max(-paneWidth, dx));
       } else {
         setDragOffsetX(Math.min(32, dx * 0.25));
       }
     } else {
-      // 「きろく」から右へスワイプ（dx > 0）：指の移動量（dx）そのままに左から「かく」が入ってくる
       if (dx > 0) {
         setDragOffsetX(Math.min(paneWidth, dx));
       } else {
@@ -338,7 +389,6 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
       .reduce((sum, e) => sum + e.minutes, 0);
   }, [entries, monthPrefix]);
 
-  // 1. 日別棒グラフ（今日を基準に過去21日）
   const dailyStackedBars = useMemo<StackedBarItem[]>(() => {
     const baseDate = parseDateStr(todayStr);
     const result: StackedBarItem[] = [];
@@ -379,7 +429,6 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     return result;
   }, [todayStr, entries, categoryColors]);
 
-  // 2. 週別棒グラフ（今日を含む週を基準に過去10週・日曜/月曜始まり連動）
   const weeklyStackedBars = useMemo<StackedBarItem[]>(() => {
     const currentWeekStart = getWeekStartDate(parseDateStr(todayStr), weekStart);
     const result: StackedBarItem[] = [];
@@ -423,7 +472,6 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     return result;
   }, [todayStr, weekStart, entries, categoryColors]);
 
-  // 3. 月別棒グラフ（今日を含む月を基準に過去18ヶ月）
   const monthlyStackedBars = useMemo<StackedBarItem[]>(() => {
     const todayDate = parseDateStr(todayStr);
     const baseYear = todayDate.getFullYear();
@@ -584,8 +632,9 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
   const handleTimerSave = () => {
     const targetDate = writeDate > todayStr ? todayStr : writeDate;
     const trimmed = taskName.trim();
-    const recordedMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
-    if (!trimmed || elapsedSeconds <= 0) return;
+    const finalSeconds = calcCurrentElapsedSeconds();
+    const recordedMinutes = Math.max(1, Math.round(finalSeconds / 60));
+    if (!trimmed || finalSeconds <= 0) return;
 
     if (editingId) {
       onUpdateEntry(
@@ -609,8 +658,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
       );
     }
 
-    setIsRunning(false);
-    setElapsedSeconds(0);
+    handleResetTimer();
     finishSaveAndReturnToLog(targetDate);
   };
 
@@ -636,7 +684,8 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
       ? `今日を含む週を基準（${weekStart === 'mon' ? '月曜' : '日曜'}始まり・横スクロール可）`
       : '今月を基準に過去の月も横スクロールで確認できます';
 
-  const baseTranslatePct = subTab === 'write' ? '0%' : '-50%';
+  const baseTranslateExpr =
+    subTab === 'write' ? '0px' : `calc(-50% - ${PANE_GAP_PX / 2}px)`;
 
   return (
     <div
@@ -651,7 +700,6 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
         setDragOffsetX(0);
       }}
     >
-      {/* サブタブ切り替え（左：かく、右：きろく） */}
       <div className="subtab-bar" role="tablist" aria-label="ノートサブタブ">
         <button
           type="button"
@@ -673,12 +721,11 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
         </button>
       </div>
 
-      {/* 連結した2ペイン（align-items: flex-start ＋ 非表示ペインの高さ制御で「かく」下の空白を防止） */}
       <div ref={viewportRef} className="subtab-viewport">
         <div
           className={`subtab-track ${isDraggingSubTab ? 'dragging' : ''} active-${subTab}`}
           style={{
-            transform: `translateX(calc(${baseTranslatePct} + ${dragOffsetX}px))`,
+            transform: `translateX(calc(${baseTranslateExpr} + ${dragOffsetX}px))`,
           }}
         >
           {/* 左ペイン：「かく」 */}
@@ -801,23 +848,20 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                   </form>
                 ) : (
                   <div className="timer-panel">
-                    <div className="timer-display">{formatTimer(elapsedSeconds)}</div>
+                    <div className="timer-display">{formatTimer(displaySeconds)}</div>
                     <div className="timer-controls">
                       <button
                         type="button"
                         className="secondary-btn"
-                        onClick={() => setIsRunning((prev) => !prev)}
+                        onClick={handleToggleTimer}
                       >
                         {isRunning ? '一時停止' : 'スタート'}
                       </button>
                       <button
                         type="button"
                         className="secondary-btn"
-                        onClick={() => {
-                          setIsRunning(false);
-                          setElapsedSeconds(0);
-                        }}
-                        disabled={elapsedSeconds === 0}
+                        onClick={handleResetTimer}
+                        disabled={displaySeconds === 0}
                       >
                         リセット
                       </button>
@@ -826,7 +870,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                       type="button"
                       className="primary-btn"
                       onClick={handleTimerSave}
-                      disabled={!taskName.trim() || elapsedSeconds === 0}
+                      disabled={!taskName.trim() || displaySeconds === 0}
                     >
                       {editingId ? 'この時間で変更を保存する' : 'この時間で記録する'}
                     </button>
