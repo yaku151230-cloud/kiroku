@@ -31,7 +31,7 @@ function shiftDateStr(dateStr: string, diffDays: number): string {
 function formatReadableDate(dateStr: string): string {
   const d = parseDateStr(dateStr);
   const w = WEEKDAYS_SUN[d.getDay()];
-  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${w}）`;
+  return `${d.getMonth() + 1}月${d.getDate()}日（${w}）`;
 }
 
 export const HandwrittenDatePicker: React.FC<HandwrittenDatePickerProps> = ({
