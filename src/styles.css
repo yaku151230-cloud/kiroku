@@ -1435,3 +1435,20 @@ body {
   flex: 0 0 50%;
   min-width: 0;
 }
+
+/* ドラッグしていないときは非表示ペインの高さを畳んで「かく」下の空白を防ぐ */
+.subtab-track:not(.dragging).active-write .subtab-pane:nth-child(2) {
+  max-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.subtab-track:not(.dragging).active-log .subtab-pane:nth-child(1) {
+  max-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.write-center-wrap .entry-form-card {
+  margin-bottom: 0;
+}

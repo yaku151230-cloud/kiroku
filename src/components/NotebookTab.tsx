@@ -673,10 +673,10 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
         </button>
       </div>
 
-      {/* 連結した2ペイン（align-items: flex-start で「かく」の下に無駄な空白を作らない） */}
+      {/* 連結した2ペイン（align-items: flex-start ＋ 非表示ペインの高さ制御で「かく」下の空白を防止） */}
       <div ref={viewportRef} className="subtab-viewport">
         <div
-          className={`subtab-track ${isDraggingSubTab ? 'dragging' : ''}`}
+          className={`subtab-track ${isDraggingSubTab ? 'dragging' : ''} active-${subTab}`}
           style={{
             transform: `translateX(calc(${baseTranslatePct} + ${dragOffsetX}px))`,
           }}
