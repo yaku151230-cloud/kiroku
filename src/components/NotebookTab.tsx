@@ -570,7 +570,9 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     return 4;
   };
 
+  // 編集時はタイマーモードであっても手入力フォームで編集できるよう停止・リセットして遷移
   const startEditEntry = (entry: StudyEntry) => {
+    handleResetTimer();
     setEditingId(entry.id);
     setWriteDate(entry.date);
     setTaskName(entry.taskName);
@@ -636,27 +638,14 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     const recordedMinutes = Math.max(1, Math.round(finalSeconds / 60));
     if (!trimmed || finalSeconds <= 0) return;
 
-    if (editingId) {
-      onUpdateEntry(
-        editingId,
-        {
-          date: targetDate,
-          taskName: trimmed,
-          minutes: recordedMinutes,
-        },
-        selectedColor
-      );
-      setEditingId(null);
-    } else {
-      onAddEntry(
-        {
-          date: targetDate,
-          taskName: trimmed,
-          minutes: recordedMinutes,
-        },
-        selectedColor
-      );
-    }
+    onAddEntry(
+      {
+        date: targetDate,
+        taskName: trimmed,
+        minutes: recordedMinutes,
+      },
+      selectedColor
+    );
 
     handleResetTimer();
     finishSaveAndReturnToLog(targetDate);
@@ -679,13 +668,15 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
 
   const chartSubtitle =
     barPeriod === 'day'
-      ? '今日を基準に過去の日付も横スクロールで確認できます'
+      ? '今日を基準に過去の日も横スクロールで確認できます'
       : barPeriod === 'week'
-      ? `今日を含む週を基準（${weekStart === 'mon' ? '月曜' : '日曜'}始まり・横スクロール可）`
+      ? `今日を基準に過去の週も横スクロールで確認できます`
       : '今月を基準に過去の月も横スクロールで確認できます';
 
   const baseTranslateExpr =
     subTab === 'write' ? '0px' : `calc(-50% - ${PANE_GAP_PX / 2}px)`;
+
+  const useManualForm = inputMode === 'manual' || editingId !== null;
 
   return (
     <div
@@ -735,8 +726,8 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                 <div className="form-title-row">
                   <h3 className="form-heading">
                     {editingId
-                      ? `${formatDateHeading(writeDate)} のきろくを編集`
-                      : `${formatDateHeading(writeDate)} に書き込む`}
+                      ? `${formatDateHeading(writeDate)} のきろく`
+                      : `${formatDateHeading(writeDate)} にかく`}
                   </h3>
                   {editingId && (
                     <button type="button" className="cancel-edit-btn" onClick={cancelEdit}>
@@ -746,7 +737,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                 </div>
 
                 <div className="field-group">
-                  <span className="field-label">いつのきろく？（きょうまで選べます）</span>
+                  <span className="field-label">いつのきろく？</span>
                   <HandwrittenDatePicker
                     value={writeDate}
                     maxDate={todayStr}
@@ -763,7 +754,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                     id="task-name-input"
                     type="text"
                     className="text-input"
-                    placeholder="例：英単語、プログラミング、読書..."
+                    placeholder="例：H×Hを読む、SAAの学習をする、H×Hを読む..."
                     value={taskName}
                     onChange={(e) => handleTaskNameChange(e.target.value)}
                   />
@@ -788,7 +779,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                 </div>
 
                 <div className="field-group">
-                  <span className="field-label">カテゴリーの色をえらぶ（8色）</span>
+                  <span className="field-label">いろをえらぶ</span>
                   <div className="color-picker-grid" role="radiogroup" aria-label="カテゴリーの色">
                     {CATEGORY_COLOR_OPTIONS.map((opt) => {
                       const isSelected = selectedColor === opt.hex;
@@ -809,7 +800,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                   </div>
                 </div>
 
-                {inputMode === 'manual' ? (
+                {useManualForm ? (
                   <form onSubmit={handleManualSubmit}>
                     <div className="field-group">
                       <span className="field-label">どのくらいやった？</span>
@@ -843,7 +834,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                       className="primary-btn"
                       disabled={!taskName.trim() || Number(hours) * 60 + Number(minutes) <= 0}
                     >
-                      {editingId ? '変更を保存する' : 'ノートに記録する'}
+                      {editingId ? 'ほぞんする' : 'きろくする'}
                     </button>
                   </form>
                 ) : (
@@ -855,7 +846,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                         className="secondary-btn"
                         onClick={handleToggleTimer}
                       >
-                        {isRunning ? '一時停止' : 'スタート'}
+                        {isRunning ? 'いちじていし' : 'すたーと'}
                       </button>
                       <button
                         type="button"
@@ -872,7 +863,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                       onClick={handleTimerSave}
                       disabled={!taskName.trim() || displaySeconds === 0}
                     >
-                      {editingId ? 'この時間で変更を保存する' : 'この時間で記録する'}
+                      この時間で記録する
                     </button>
                   </div>
                 )}
@@ -964,7 +955,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
               <ul className="handwritten-list">
                 {dayEntries.length === 0 ? (
                   <li className="handwritten-row empty-row">
-                    <span>まだ書き込みがありません</span>
+                    <span>まだきろくがありません</span>
                   </li>
                 ) : (
                   dayEntries.map((entry) => {
