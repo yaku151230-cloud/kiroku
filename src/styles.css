@@ -1422,6 +1422,7 @@ body {
   width: 200%;
   display: flex;
   align-items: flex-start;
+  gap: 16px; /* 「かく」ペインの右側と「きろく」ペインの左側の枠線の間 */
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
@@ -1431,8 +1432,9 @@ body {
 }
 
 .subtab-pane {
-  width: 50%;
-  flex: 0 0 50%;
+  /* gap: 16px の分を引いて、各ペインがビューポート幅ちょうどになるようにする */
+  width: calc(50% - 8px);
+  flex: 0 0 calc(50% - 8px);
   min-width: 0;
 }
 
