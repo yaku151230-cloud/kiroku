@@ -198,12 +198,13 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
 
     if (start.lockedAxis !== 'x') return;
 
+    // 2ペイン（幅200%）のトラック上を動かすので、端の行きすぎを抑えて自然に追従させる
     if (subTab === 'write' && dx > 0) {
-      setDragOffsetX(Math.min(48, dx * 0.25));
+      setDragOffsetX(Math.min(24, dx * 0.15));
     } else if (subTab === 'log' && dx < 0) {
-      setDragOffsetX(Math.max(-48, dx * 0.25));
+      setDragOffsetX(Math.max(-24, dx * 0.15));
     } else {
-      setDragOffsetX(dx * 0.85);
+      setDragOffsetX(dx * 0.5);
     }
   };
 
@@ -646,166 +647,172 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
         </button>
       </div>
 
-      <div
-        className={`subtab-swipe-panel ${isDraggingSubTab ? 'dragging' : ''}`}
-        style={{ transform: `translateX(${dragOffsetX}px)` }}
-      >
-        {subTab === 'write' ? (
-          /* 「かく」サブタブ（画面中央に配置） */
-          <div className="write-center-wrap">
-            <section className="handdrawn-card entry-form-card">
-              <div className="form-title-row">
-                <h3 className="form-heading">
-                  {editingId
-                    ? `${formatDateHeading(writeDate)} のきろくを編集`
-                    : `${formatDateHeading(writeDate)} に書き込む`}
-                </h3>
-                {editingId && (
-                  <button type="button" className="cancel-edit-btn" onClick={cancelEdit}>
-                    編集をやめる
-                  </button>
-                )}
-              </div>
-
-              <div className="field-group">
-                <span className="field-label">いつのきろく？（きょうまで選べます）</span>
-                <HandwrittenDatePicker
-                  value={writeDate}
-                  maxDate={todayStr}
-                  weekStart={weekStart}
-                  onChange={handleWriteDateChange}
-                />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label" htmlFor="task-name-input">
-                  なにをやった？
-                </label>
-                <input
-                  id="task-name-input"
-                  type="text"
-                  className="text-input"
-                  placeholder="例：英単語、プログラミング、読書..."
-                  value={taskName}
-                  onChange={(e) => handleTaskNameChange(e.target.value)}
-                />
-                {recentTaskNames.length > 0 && (
-                  <div className="chip-row">
-                    {recentTaskNames.map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        className="task-chip"
-                        onClick={() => handleTaskNameChange(name)}
-                      >
-                        <span
-                          className="chip-dot"
-                          style={{ backgroundColor: resolveColor(name) }}
-                        />
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="field-group">
-                <span className="field-label">カテゴリーの色をえらぶ（8色）</span>
-                <div className="color-picker-grid" role="radiogroup" aria-label="カテゴリーの色">
-                  {CATEGORY_COLOR_OPTIONS.map((opt) => {
-                    const isSelected = selectedColor === opt.hex;
-                    return (
-                      <button
-                        key={opt.hex}
-                        type="button"
-                        className={`color-swatch-btn ${isSelected ? 'selected' : ''}`}
-                        style={buildColoredPencilStyle(opt.hex)}
-                        onClick={() => handleColorPick(opt.hex)}
-                        aria-label={opt.name}
-                        title={opt.name}
-                      >
-                        {isSelected && <span className="swatch-check">✓</span>}
-                      </button>
-                    );
-                  })}
+      <div className="subtab-viewport">
+        <div
+          className={`subtab-track ${isDraggingSubTab ? 'dragging' : ''}`}
+          style={{
+            transform: `translateX(calc(${
+              subTab === 'write' ? '0%' : '-50%'
+            } + ${dragOffsetX}px))`,
+          }}
+        >
+          {/* ペイン1（左）：「かく」 */}
+          <div className="subtab-pane">
+            <div className="write-center-wrap">
+              <section className="handdrawn-card entry-form-card">
+                <div className="form-title-row">
+                  <h3 className="form-heading">
+                    {editingId
+                      ? `${formatDateHeading(writeDate)} のきろくを編集`
+                      : `${formatDateHeading(writeDate)} に書き込む`}
+                  </h3>
+                  {editingId && (
+                    <button type="button" className="cancel-edit-btn" onClick={cancelEdit}>
+                      編集をやめる
+                    </button>
+                  )}
                 </div>
-              </div>
 
-              {inputMode === 'manual' ? (
-                <form onSubmit={handleManualSubmit}>
-                  <div className="field-group">
-                    <span className="field-label">どのくらいやった？</span>
-                    <div className="time-inputs">
-                      <label className="time-box">
-                        <input
-                          type="number"
-                          min={0}
-                          max={24}
-                          value={hours}
-                          onChange={(e) => setHours(e.target.value)}
-                        />
-                        <span>時間</span>
-                      </label>
-                      <label className="time-box">
-                        <input
-                          type="number"
-                          min={0}
-                          max={59}
-                          step={5}
-                          value={minutes}
-                          onChange={(e) => setMinutes(e.target.value)}
-                        />
-                        <span>分</span>
-                      </label>
+                <div className="field-group">
+                  <span className="field-label">いつのきろく？（きょうまで選べます）</span>
+                  <HandwrittenDatePicker
+                    value={writeDate}
+                    maxDate={todayStr}
+                    weekStart={weekStart}
+                    onChange={handleWriteDateChange}
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="task-name-input">
+                    なにをやった？
+                  </label>
+                  <input
+                    id="task-name-input"
+                    type="text"
+                    className="text-input"
+                    placeholder="例：英単語、プログラミング、読書..."
+                    value={taskName}
+                    onChange={(e) => handleTaskNameChange(e.target.value)}
+                  />
+                  {recentTaskNames.length > 0 && (
+                    <div className="chip-row">
+                      {recentTaskNames.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          className="task-chip"
+                          onClick={() => handleTaskNameChange(name)}
+                        >
+                          <span
+                            className="chip-dot"
+                            style={{ backgroundColor: resolveColor(name) }}
+                          />
+                          {name}
+                        </button>
+                      ))}
                     </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="primary-btn"
-                    disabled={!taskName.trim() || Number(hours) * 60 + Number(minutes) <= 0}
-                  >
-                    {editingId ? '変更を保存する' : 'ノートに記録する'}
-                  </button>
-                </form>
-              ) : (
-                <div className="timer-panel">
-                  <div className="timer-display">{formatTimer(elapsedSeconds)}</div>
-                  <div className="timer-controls">
-                    <button
-                      type="button"
-                      className="secondary-btn"
-                      onClick={() => setIsRunning((prev) => !prev)}
-                    >
-                      {isRunning ? '一時停止' : 'スタート'}
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-btn"
-                      onClick={() => {
-                        setIsRunning(false);
-                        setElapsedSeconds(0);
-                      }}
-                      disabled={elapsedSeconds === 0}
-                    >
-                      リセット
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    className="primary-btn"
-                    onClick={handleTimerSave}
-                    disabled={!taskName.trim() || elapsedSeconds === 0}
-                  >
-                    {editingId ? 'この時間で変更を保存する' : 'この時間で記録する'}
-                  </button>
+                  )}
                 </div>
-              )}
-            </section>
+
+                <div className="field-group">
+                  <span className="field-label">カテゴリーの色をえらぶ（8色）</span>
+                  <div className="color-picker-grid" role="radiogroup" aria-label="カテゴリーの色">
+                    {CATEGORY_COLOR_OPTIONS.map((opt) => {
+                      const isSelected = selectedColor === opt.hex;
+                      return (
+                        <button
+                          key={opt.hex}
+                          type="button"
+                          className={`color-swatch-btn ${isSelected ? 'selected' : ''}`}
+                          style={buildColoredPencilStyle(opt.hex)}
+                          onClick={() => handleColorPick(opt.hex)}
+                          aria-label={opt.name}
+                          title={opt.name}
+                        >
+                          {isSelected && <span className="swatch-check">✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {inputMode === 'manual' ? (
+                  <form onSubmit={handleManualSubmit}>
+                    <div className="field-group">
+                      <span className="field-label">どのくらいやった？</span>
+                      <div className="time-inputs">
+                        <label className="time-box">
+                          <input
+                            type="number"
+                            min={0}
+                            max={24}
+                            value={hours}
+                            onChange={(e) => setHours(e.target.value)}
+                          />
+                          <span>時間</span>
+                        </label>
+                        <label className="time-box">
+                          <input
+                            type="number"
+                            min={0}
+                            max={59}
+                            step={5}
+                            value={minutes}
+                            onChange={(e) => setMinutes(e.target.value)}
+                          />
+                          <span>分</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="primary-btn"
+                      disabled={!taskName.trim() || Number(hours) * 60 + Number(minutes) <= 0}
+                    >
+                      {editingId ? '変更を保存する' : 'ノートに記録する'}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="timer-panel">
+                    <div className="timer-display">{formatTimer(elapsedSeconds)}</div>
+                    <div className="timer-controls">
+                      <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={() => setIsRunning((prev) => !prev)}
+                      >
+                        {isRunning ? '一時停止' : 'スタート'}
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={() => {
+                          setIsRunning(false);
+                          setElapsedSeconds(0);
+                        }}
+                        disabled={elapsedSeconds === 0}
+                      >
+                        リセット
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="primary-btn"
+                      onClick={handleTimerSave}
+                      disabled={!taskName.trim() || elapsedSeconds === 0}
+                    >
+                      {editingId ? 'この時間で変更を保存する' : 'この時間で記録する'}
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
           </div>
-        ) : (
-          /* 「きろく」サブタブ：1.カレンダー → 2.何月何日のきろく → 3.がんばりの棒グラフ */
-          <>
+
+          {/* ペイン2（右）：「きろく」 */}
+          <div className="subtab-pane">
             <section className="handdrawn-card calendar-card">
               <div className="calendar-header">
                 <button type="button" className="month-nav-btn" onClick={() => shiftMonth(-1)}>
@@ -1017,8 +1024,8 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                 </div>
               </div>
             </section>
-          </>
-        )}
+          </div>
+        </div>
       </div>
     </div>
   );

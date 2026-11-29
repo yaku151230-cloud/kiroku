@@ -1330,3 +1330,26 @@ body {
 .subtab-swipe-panel.dragging {
   transition: none;
 }
+
+.subtab-viewport {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.subtab-track {
+  width: 200%;
+  display: flex;
+  align-items: flex-start;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.subtab-track.dragging {
+  transition: none;
+}
+
+.subtab-pane {
+  width: 50%;
+  flex: 0 0 50%;
+  min-width: 0;
+}
