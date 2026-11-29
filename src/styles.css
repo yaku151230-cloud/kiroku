@@ -1124,3 +1124,199 @@ body {
   font-family: var(--font-hand);
   font-size: 0.98rem;
 }
+
+/* サブタブ画面の横スワイプ時に縦スクロールを阻害しないように調整 */
+.calendar-page {
+  touch-action: pan-y;
+}
+
+/* 「かく」フォームの固まりを画面中央に配置（中身レイアウトは維持） */
+.write-center-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.write-center-wrap .entry-form-card {
+  width: 100%;
+  max-width: 420px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 手書き風日付選択 */
+.hw-date-picker {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.hw-date-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.hw-step-btn {
+  width: 36px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--sketch-border);
+  border-radius: 10px 8px 11px 9px / 9px 11px 8px 10px;
+  background: var(--bg-paper);
+  color: var(--ink-dark);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.hw-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.hw-date-display-btn {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--sketch-border);
+  border-radius: 11px 9px 12px 10px / 10px 12px 9px 11px;
+  background: #fff;
+  color: var(--ink-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.hw-date-main {
+  font-family: var(--font-hand);
+  font-size: 0.98rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hw-date-hint {
+  font-family: var(--font-hand);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.hw-quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.hw-quick-chip {
+  padding: 5px 8px;
+  border: 1.5px dashed var(--sketch-border);
+  border-radius: 999px;
+  background: var(--bg-paper);
+  color: var(--ink-dark);
+  font-family: var(--font-hand);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hw-quick-chip.active {
+  border-style: solid;
+  background: var(--accent-green);
+  color: #fff;
+}
+
+.hw-mini-cal {
+  margin-top: 8px;
+  padding: 10px;
+  background: var(--bg-paper);
+  border: 1.5px solid var(--sketch-border);
+  border-radius: 12px 10px 13px 11px / 11px 13px 10px 12px;
+}
+
+.hw-mini-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.hw-mini-title {
+  font-family: var(--font-hand);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.hw-mini-nav {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--sketch-border);
+  border-radius: 8px;
+  background: var(--card-white);
+  color: var(--ink-dark);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.hw-mini-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.hw-mini-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.hw-mini-wd {
+  font-family: var(--font-hand);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.hw-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.hw-mini-cell {
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--card-white);
+  color: var(--ink-dark);
+  font-family: var(--font-hand);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hw-mini-cell.blank {
+  background: transparent;
+  cursor: default;
+}
+
+.hw-mini-cell.today {
+  border-style: dashed;
+  border-color: var(--accent-orange);
+}
+
+.hw-mini-cell.selected {
+  background: var(--accent-green);
+  color: #fff;
+  border-color: var(--sketch-border);
+}
+
+.hw-mini-cell.disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
