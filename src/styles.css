@@ -1364,20 +1364,6 @@ body {
   transition: none;
 }
 
-.subtab-stage {
-  position: relative;
-  width: 100%;
-  overflow-x: hidden;
-}
-
-.subtab-single-panel {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
 .subtab-single-panel.dragging {
   transition: none;
 }
@@ -1425,4 +1411,27 @@ body {
 
 .incoming-mock-line.medium {
   width: 72%;
+}
+
+.subtab-viewport {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.subtab-track {
+  width: 200%;
+  display: flex;
+  align-items: flex-start;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.subtab-track.dragging {
+  transition: none;
+}
+
+.subtab-pane {
+  width: 50%;
+  flex: 0 0 50%;
+  min-width: 0;
 }
