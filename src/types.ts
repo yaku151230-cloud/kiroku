@@ -1,5 +1,14 @@
+export type TabType = 'notebook' | 'stamp' | 'mypage';
 export type InputMode = 'manual' | 'timer';
 export type WeekStartDay = 'sun' | 'mon';
+
+export interface AppSettings {
+  userName: string;
+  inputMode: InputMode;
+  weekStart: WeekStartDay;
+  minutesPerStamp: number;
+  showStampDates: boolean;
+}
 
 export interface CategoryColorOption {
   name: string;
