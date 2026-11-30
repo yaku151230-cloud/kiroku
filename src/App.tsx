@@ -14,6 +14,8 @@ import {
 } from './storage';
 import { AppSettings, StudyEntry, TabType } from './types';
 
+const CATEGORIES_STORAGE_KEY = 'goal_notebook_categories_v1';
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>('notebook');
   const [entries, setEntries] = useState<StudyEntry[]>(() => loadEntries());
@@ -41,6 +43,35 @@ export default function App() {
       ...prev,
       [trimmed]: hex,
     }));
+  };
+
+  const handleRenameCategoryEverywhere = (
+    oldName: string,
+    newName: string,
+    color: string
+  ) => {
+    const from = oldName.trim();
+    const to = newName.trim();
+    if (!from || !to || from === to) return;
+
+    setCategoryColors((prev) => {
+      const next = { ...prev };
+      if (next[from] && !next[to]) {
+        next[to] = next[from];
+      } else if (!next[to]) {
+        next[to] = color;
+      }
+      delete next[from];
+      return next;
+    });
+  };
+
+  const handleUnassignCategoryEverywhere = (categoryId: string) => {
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.categoryId === categoryId ? { ...entry, categoryId: null } : entry
+      )
+    );
   };
 
   const handleAddEntry = (
@@ -85,6 +116,7 @@ export default function App() {
   const handleResetAll = () => {
     clearAllData();
     localStorage.removeItem('renrakucho_earned_stamps_v2');
+    localStorage.removeItem(CATEGORIES_STORAGE_KEY);
     setEntries([]);
     setCategoryColors({});
     setSettings(DEFAULT_SETTINGS);
@@ -108,6 +140,8 @@ export default function App() {
             onUpdateEntry={handleUpdateEntry}
             onDeleteEntry={handleDeleteEntry}
             onChangeCategoryColor={handleSetCategoryColor}
+            onRenameCategoryEverywhere={handleRenameCategoryEverywhere}
+            onUnassignCategoryEverywhere={handleUnassignCategoryEverywhere}
           />
         )}
         {activeTab === 'stamp' && (

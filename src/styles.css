@@ -1454,3 +1454,163 @@ body {
 .write-center-wrap .entry-form-card {
   margin-bottom: 0;
 }
+
+.scroll-duration-picker {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.duration-wheel-col {
+  flex: 1;
+  max-width: 150px;
+}
+
+.duration-wheel-label {
+  text-align: center;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+  color: var(--ink-muted);
+}
+
+.duration-wheel-frame {
+  position: relative;
+  height: 114px;
+  border: 1.5px solid var(--sketch-border);
+  border-radius: 12px;
+  background: var(--bg-paper);
+  overflow: hidden;
+}
+
+.duration-center-highlight {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 38px;
+  height: 38px;
+  border-top: 1.5px solid var(--sketch-border);
+  border-bottom: 1.5px solid var(--sketch-border);
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.duration-wheel-list {
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.duration-wheel-spacer {
+  height: 38px;
+}
+
+.duration-wheel-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 38px;
+  border: none;
+  background: transparent;
+  scroll-snap-align: center;
+  font-family: var(--font-hand);
+  font-size: 0.98rem;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.duration-wheel-item.selected {
+  color: var(--ink-dark);
+  font-weight: 700;
+}
+
+.category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--sketch-border);
+  background: var(--bg-paper);
+  font-family: var(--font-hand);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.category-chip.selected {
+  font-weight: 700;
+}
+
+.category-create-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.category-new-input {
+  flex: 1;
+}
+
+.category-manage-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.category-manage-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px dashed var(--sketch-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.category-manage-name {
+  flex: 1;
+  font-size: 0.92rem;
+}
+
+.category-rename-input {
+  flex: 1;
+  padding: 4px 8px;
+}
+
+.category-manage-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.category-action-btn {
+  padding: 3px 8px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--sketch-border);
+  background: var(--bg-paper);
+  cursor: pointer;
+}
+
+.category-action-btn.danger {
+  color: #b03a2e;
+}
+
+.entry-cat-tag {
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--sketch-border);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.rank-badge {
+  font-weight: 700;
+  font-size: 0.88rem;
+  min-width: 34px;
+}

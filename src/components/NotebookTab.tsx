@@ -1,6 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_COLOR_OPTIONS, InputMode, StudyEntry, WeekStartDay } from '../types';
+import {
+  CATEGORY_COLOR_OPTIONS,
+  InputMode,
+  StudyCategory,
+  StudyEntry,
+  WeekStartDay,
+} from '../types';
 import { HandwrittenDatePicker } from './HandwrittenDatePicker';
+import { ScrollDurationPicker } from './ScrollDurationPicker';
 
 interface NotebookTabProps {
   entries: StudyEntry[];
@@ -15,6 +22,8 @@ interface NotebookTabProps {
   ) => void;
   onDeleteEntry: (id: string) => void;
   onChangeCategoryColor: (taskName: string, hex: string) => void;
+  onRenameCategoryEverywhere?: (oldName: string, newName: string, color: string) => void;
+  onUnassignCategoryEverywhere?: (categoryId: string, categoryName: string) => void;
 }
 
 type BarPeriod = 'day' | 'week' | 'month';
@@ -23,6 +32,7 @@ type NotebookSubTab = 'write' | 'log';
 const ALL_WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const DEFAULT_COLOR = CATEGORY_COLOR_OPTIONS[0].hex;
 const PANE_GAP_PX = 16;
+const CATEGORIES_STORAGE_KEY = 'goal_notebook_categories_v1';
 
 function toDateStr(year: number, monthIndex: number, day: number): string {
   const m = String(monthIndex + 1).padStart(2, '0');
@@ -88,6 +98,24 @@ function buildColoredPencilStyle(hex: string): React.CSSProperties {
   };
 }
 
+function loadCategoriesFromStorage(): StudyCategory[] {
+  try {
+    const raw = window.localStorage.getItem(CATEGORIES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is StudyCategory =>
+        item &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.color === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
 interface StackedBarItem {
   key: string;
   label: string;
@@ -109,8 +137,18 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
   onUpdateEntry,
   onDeleteEntry,
   onChangeCategoryColor,
+  onRenameCategoryEverywhere,
+  onUnassignCategoryEverywhere,
 }) => {
   const todayStr = useMemo(() => getTodayStr(), []);
+
+  const [categories, setCategories] = useState<StudyCategory[]>(() =>
+    loadCategoriesFromStorage()
+  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState<string>('');
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [editingCategoryName, setEditingCategoryName] = useState<string>('');
 
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [writeDate, setWriteDate] = useState<string>(todayStr);
@@ -124,10 +162,9 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [taskName, setTaskName] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<string>(DEFAULT_COLOR);
-  const [hours, setHours] = useState<string>('0');
-  const [minutes, setMinutes] = useState<string>('30');
+  const [hours, setHours] = useState<number>(0);
+  const [minutes, setMinutes] = useState<number>(30);
 
-  // 画面オフ・バックグラウンド中でも正確な経過時間を出せるよう開始タイムスタンプで管理
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [accumulatedSeconds, setAccumulatedSeconds] = useState<number>(0);
   const [runningSinceMs, setRunningSinceMs] = useState<number | null>(null);
@@ -146,8 +183,34 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     lockedAxis: 'none' | 'x' | 'y';
   } | null>(null);
 
-  const resolveColor = (name: string): string => {
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [categories]);
+
+  const categoryById = useMemo(() => {
+    const map: Record<string, StudyCategory> = {};
+    for (const c of categories) {
+      map[c.id] = c;
+    }
+    return map;
+  }, [categories]);
+
+  const resolveColor = (name: string, catId?: string | null): string => {
+    if (catId && categoryById[catId]) {
+      return categoryById[catId].color;
+    }
     return categoryColors[name] || DEFAULT_COLOR;
+  };
+
+  const resolveCategoryLabel = (entry: StudyEntry): string | null => {
+    if (entry.categoryId && categoryById[entry.categoryId]) {
+      return categoryById[entry.categoryId].name;
+    }
+    return null;
   };
 
   const calcCurrentElapsedSeconds = (nowMs: number = Date.now()): number => {
@@ -240,6 +303,11 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     const touch = e.touches[0];
     const target = e.target as HTMLElement | null;
     const inChart = Boolean(target?.closest('.chart-scroll-container'));
+    const inWheel = Boolean(target?.closest('.duration-wheel-list'));
+    if (inWheel) {
+      touchStartRef.current = null;
+      return;
+    }
     touchStartRef.current = {
       x: touch.clientX,
       y: touch.clientY,
@@ -312,6 +380,55 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     setDragOffsetX(0);
   };
 
+  const handleCreateCategory = () => {
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    const existing = categories.find((c) => c.name === trimmed);
+    if (existing) {
+      setSelectedCategoryId(existing.id);
+      setSelectedColor(existing.color);
+      setNewCategoryName('');
+      return;
+    }
+    const created: StudyCategory = {
+      id: `cat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: trimmed,
+      color: selectedColor,
+    };
+    setCategories((prev) => [...prev, created]);
+    setSelectedCategoryId(created.id);
+    setNewCategoryName('');
+  };
+
+  const handleStartRenameCategory = (cat: StudyCategory) => {
+    setEditingCategoryId(cat.id);
+    setEditingCategoryName(cat.name);
+  };
+
+  const handleCommitRenameCategory = (cat: StudyCategory) => {
+    const trimmed = editingCategoryName.trim();
+    setEditingCategoryId(null);
+    setEditingCategoryName('');
+    if (!trimmed || trimmed === cat.name) return;
+
+    setCategories((prev) =>
+      prev.map((c) => (c.id === cat.id ? { ...c, name: trimmed } : c))
+    );
+    onRenameCategoryEverywhere?.(cat.name, trimmed, cat.color);
+  };
+
+  const handleDeleteCategory = (cat: StudyCategory) => {
+    setCategories((prev) => prev.filter((c) => c.id !== cat.id));
+    if (selectedCategoryId === cat.id) {
+      setSelectedCategoryId(null);
+    }
+    if (editingCategoryId === cat.id) {
+      setEditingCategoryId(null);
+      setEditingCategoryName('');
+    }
+    onUnassignCategoryEverywhere?.(cat.id, cat.name);
+  };
+
   const orderedWeekdays = useMemo(() => {
     if (weekStart === 'mon') {
       return [
@@ -352,14 +469,25 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
   const handleTaskNameChange = (value: string) => {
     setTaskName(value);
     const trimmed = value.trim();
+    if (selectedCategoryId && categoryById[selectedCategoryId]) {
+      setSelectedColor(categoryById[selectedCategoryId].color);
+      return;
+    }
     if (trimmed && categoryColors[trimmed]) {
       setSelectedColor(categoryColors[trimmed]);
     }
   };
 
+  const handleSelectCategoryChip = (catId: string | null) => {
+    setSelectedCategoryId(catId);
+    if (catId && categoryById[catId]) {
+      setSelectedColor(categoryById[catId].color);
+    }
+  };
+
   const daySummaryMap = useMemo(() => {
     const map: Record<string, { total: number; topColor: string }> = {};
-    const taskByDay: Record<string, Record<string, number>> = {};
+    const taskByDay: Record<string, Record<string, { mins: number; color: string }>> = {};
 
     for (const e of entries) {
       if (!map[e.date]) {
@@ -367,19 +495,28 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
         taskByDay[e.date] = {};
       }
       map[e.date].total += e.minutes;
-      taskByDay[e.date][e.taskName] = (taskByDay[e.date][e.taskName] || 0) + e.minutes;
+      const groupKey =
+        e.categoryId && categoryById[e.categoryId]
+          ? `cat:${e.categoryId}`
+          : `task:${e.taskName}`;
+      const color = resolveColor(e.taskName, e.categoryId);
+      const prev = taskByDay[e.date][groupKey];
+      taskByDay[e.date][groupKey] = {
+        mins: (prev?.mins || 0) + e.minutes,
+        color,
+      };
     }
 
     for (const dateKey of Object.keys(map)) {
-      const entriesForDay = Object.entries(taskByDay[dateKey]);
-      entriesForDay.sort((a, b) => b[1] - a[1]);
-      if (entriesForDay[0]) {
-        map[dateKey].topColor = resolveColor(entriesForDay[0][0]);
+      const list = Object.values(taskByDay[dateKey]);
+      list.sort((a, b) => b.mins - a.mins);
+      if (list[0]) {
+        map[dateKey].topColor = list[0].color;
       }
     }
 
     return map;
-  }, [entries, categoryColors]);
+  }, [entries, categoryColors, categoryById]);
 
   const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`;
 
@@ -388,6 +525,28 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
       .filter((e) => e.date.startsWith(monthPrefix))
       .reduce((sum, e) => sum + e.minutes, 0);
   }, [entries, monthPrefix]);
+
+  // カテゴリ単位（未分類は除外）の累計ランキング
+  const categoryRanking = useMemo(() => {
+    const totalsByCatId: Record<string, number> = {};
+    for (const e of entries) {
+      if (!e.categoryId) continue;
+      if (!categoryById[e.categoryId]) continue;
+      totalsByCatId[e.categoryId] = (totalsByCatId[e.categoryId] || 0) + e.minutes;
+    }
+
+    return Object.entries(totalsByCatId)
+      .map(([catId, totalMinutes]) => {
+        const cat = categoryById[catId];
+        return {
+          categoryId: catId,
+          name: cat.name,
+          color: cat.color,
+          totalMinutes,
+        };
+      })
+      .sort((a, b) => b.totalMinutes - a.totalMinutes);
+  }, [entries, categoryById]);
 
   const dailyStackedBars = useMemo<StackedBarItem[]>(() => {
     const baseDate = parseDateStr(todayStr);
@@ -402,17 +561,25 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
       const dStr = toDateStr(target.getFullYear(), target.getMonth(), target.getDate());
       const dayEntries = entries.filter((e) => e.date === dStr);
 
-      const byTask: Record<string, number> = {};
+      const byGroup: Record<string, { label: string; minutes: number; color: string }> = {};
       for (const e of dayEntries) {
-        byTask[e.taskName] = (byTask[e.taskName] || 0) + e.minutes;
+        const hasCat = Boolean(e.categoryId && categoryById[e.categoryId]);
+        const key = hasCat ? `cat:${e.categoryId}` : `task:${e.taskName}`;
+        const label = hasCat ? categoryById[e.categoryId!].name : e.taskName;
+        const color = resolveColor(e.taskName, e.categoryId);
+        byGroup[key] = {
+          label,
+          minutes: (byGroup[key]?.minutes || 0) + e.minutes,
+          color,
+        };
       }
 
-      const segments = Object.entries(byTask)
-        .sort((a, b) => b[1] - a[1])
-        .map(([name, mins]) => ({
-          taskName: name,
-          minutes: mins,
-          color: resolveColor(name),
+      const segments = Object.values(byGroup)
+        .sort((a, b) => b.minutes - a.minutes)
+        .map((g) => ({
+          taskName: g.label,
+          minutes: g.minutes,
+          color: g.color,
         }));
 
       const totalMinutes = segments.reduce((s, seg) => s + seg.minutes, 0);
@@ -427,7 +594,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     }
 
     return result;
-  }, [todayStr, entries, categoryColors]);
+  }, [todayStr, entries, categoryColors, categoryById]);
 
   const weeklyStackedBars = useMemo<StackedBarItem[]>(() => {
     const currentWeekStart = getWeekStartDate(parseDateStr(todayStr), weekStart);
@@ -445,17 +612,25 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
       const endStr = toDateStr(end.getFullYear(), end.getMonth(), end.getDate());
 
       const wEntries = entries.filter((e) => e.date >= startStr && e.date <= endStr);
-      const byTask: Record<string, number> = {};
+      const byGroup: Record<string, { label: string; minutes: number; color: string }> = {};
       for (const e of wEntries) {
-        byTask[e.taskName] = (byTask[e.taskName] || 0) + e.minutes;
+        const hasCat = Boolean(e.categoryId && categoryById[e.categoryId]);
+        const key = hasCat ? `cat:${e.categoryId}` : `task:${e.taskName}`;
+        const label = hasCat ? categoryById[e.categoryId!].name : e.taskName;
+        const color = resolveColor(e.taskName, e.categoryId);
+        byGroup[key] = {
+          label,
+          minutes: (byGroup[key]?.minutes || 0) + e.minutes,
+          color,
+        };
       }
 
-      const segments = Object.entries(byTask)
-        .sort((a, b) => b[1] - a[1])
-        .map(([name, mins]) => ({
-          taskName: name,
-          minutes: mins,
-          color: resolveColor(name),
+      const segments = Object.values(byGroup)
+        .sort((a, b) => b.minutes - a.minutes)
+        .map((g) => ({
+          taskName: g.label,
+          minutes: g.minutes,
+          color: g.color,
         }));
 
       const totalMinutes = segments.reduce((s, seg) => s + seg.minutes, 0);
@@ -470,7 +645,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     }
 
     return result;
-  }, [todayStr, weekStart, entries, categoryColors]);
+  }, [todayStr, weekStart, entries, categoryColors, categoryById]);
 
   const monthlyStackedBars = useMemo<StackedBarItem[]>(() => {
     const todayDate = parseDateStr(todayStr);
@@ -485,17 +660,25 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
       const prefix = `${ty}-${String(tm + 1).padStart(2, '0')}-`;
       const mEntries = entries.filter((e) => e.date.startsWith(prefix));
 
-      const byTask: Record<string, number> = {};
+      const byGroup: Record<string, { label: string; minutes: number; color: string }> = {};
       for (const e of mEntries) {
-        byTask[e.taskName] = (byTask[e.taskName] || 0) + e.minutes;
+        const hasCat = Boolean(e.categoryId && categoryById[e.categoryId]);
+        const key = hasCat ? `cat:${e.categoryId}` : `task:${e.taskName}`;
+        const label = hasCat ? categoryById[e.categoryId!].name : e.taskName;
+        const color = resolveColor(e.taskName, e.categoryId);
+        byGroup[key] = {
+          label,
+          minutes: (byGroup[key]?.minutes || 0) + e.minutes,
+          color,
+        };
       }
 
-      const segments = Object.entries(byTask)
-        .sort((a, b) => b[1] - a[1])
-        .map(([name, mins]) => ({
-          taskName: name,
-          minutes: mins,
-          color: resolveColor(name),
+      const segments = Object.values(byGroup)
+        .sort((a, b) => b.minutes - a.minutes)
+        .map((g) => ({
+          taskName: g.label,
+          minutes: g.minutes,
+          color: g.color,
         }));
 
       const totalMinutes = segments.reduce((s, seg) => s + seg.minutes, 0);
@@ -510,7 +693,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     }
 
     return result;
-  }, [todayStr, entries, categoryColors]);
+  }, [todayStr, entries, categoryColors, categoryById]);
 
   const activeBars = useMemo(() => {
     if (barPeriod === 'day') return dailyStackedBars;
@@ -570,30 +753,33 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     return 4;
   };
 
-  // 編集時はタイマーモードであっても手入力フォームで編集できるよう停止・リセットして遷移
   const startEditEntry = (entry: StudyEntry) => {
     handleResetTimer();
     setEditingId(entry.id);
     setWriteDate(entry.date);
     setTaskName(entry.taskName);
-    setSelectedColor(resolveColor(entry.taskName));
-    setHours(String(Math.floor(entry.minutes / 60)));
-    setMinutes(String(entry.minutes % 60));
+    const validCatId =
+      entry.categoryId && categoryById[entry.categoryId] ? entry.categoryId : null;
+    setSelectedCategoryId(validCatId);
+    setSelectedColor(resolveColor(entry.taskName, validCatId));
+    setHours(Math.min(12, Math.floor(entry.minutes / 60)));
+    setMinutes(entry.minutes % 60);
     switchSubTab('write');
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setTaskName('');
-    setHours('0');
-    setMinutes('30');
+    setSelectedCategoryId(null);
+    setHours(0);
+    setMinutes(30);
   };
 
   const finishSaveAndReturnToLog = (savedDate: string) => {
     handleSelectCalendarDate(savedDate);
     setTaskName('');
-    setHours('0');
-    setMinutes('30');
+    setHours(0);
+    setMinutes(30);
     switchSubTab('log');
   };
 
@@ -601,31 +787,21 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
     e.preventDefault();
     const targetDate = writeDate > todayStr ? todayStr : writeDate;
     const trimmed = taskName.trim();
-    const h = Math.max(0, parseInt(hours || '0', 10));
-    const m = Math.max(0, parseInt(minutes || '0', 10));
-    const total = h * 60 + m;
+    const total = hours * 60 + minutes;
     if (!trimmed || total <= 0) return;
 
+    const payload: Omit<StudyEntry, 'id' | 'createdAt'> = {
+      date: targetDate,
+      taskName: trimmed,
+      minutes: total,
+      categoryId: selectedCategoryId,
+    };
+
     if (editingId) {
-      onUpdateEntry(
-        editingId,
-        {
-          date: targetDate,
-          taskName: trimmed,
-          minutes: total,
-        },
-        selectedColor
-      );
+      onUpdateEntry(editingId, payload, selectedColor);
       setEditingId(null);
     } else {
-      onAddEntry(
-        {
-          date: targetDate,
-          taskName: trimmed,
-          minutes: total,
-        },
-        selectedColor
-      );
+      onAddEntry(payload, selectedColor);
     }
 
     finishSaveAndReturnToLog(targetDate);
@@ -643,6 +819,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
         date: targetDate,
         taskName: trimmed,
         minutes: recordedMinutes,
+        categoryId: selectedCategoryId,
       },
       selectedColor
     );
@@ -653,6 +830,13 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
 
   const handleColorPick = (hex: string) => {
     setSelectedColor(hex);
+    if (selectedCategoryId && categoryById[selectedCategoryId]) {
+      const catName = categoryById[selectedCategoryId].name;
+      setCategories((prev) =>
+        prev.map((c) => (c.id === selectedCategoryId ? { ...c, color: hex } : c))
+      );
+      onChangeCategoryColor(catName, hex);
+    }
     const trimmed = taskName.trim();
     if (trimmed) {
       onChangeCategoryColor(trimmed, hex);
@@ -668,15 +852,16 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
 
   const chartSubtitle =
     barPeriod === 'day'
-      ? '今日を基準に過去の日も横スクロールで確認できます'
+      ? '今日を基準に過去の日付も横スクロールで確認できます'
       : barPeriod === 'week'
-      ? `今日を基準に過去の週も横スクロールで確認できます`
+      ? `今日を含む週を基準（${weekStart === 'mon' ? '月曜' : '日曜'}始まり・横スクロール可）`
       : '今月を基準に過去の月も横スクロールで確認できます';
 
   const baseTranslateExpr =
     subTab === 'write' ? '0px' : `calc(-50% - ${PANE_GAP_PX / 2}px)`;
 
   const useManualForm = inputMode === 'manual' || editingId !== null;
+  const totalSelectedMinutes = hours * 60 + minutes;
 
   return (
     <div
@@ -726,8 +911,8 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                 <div className="form-title-row">
                   <h3 className="form-heading">
                     {editingId
-                      ? `${formatDateHeading(writeDate)} のきろく`
-                      : `${formatDateHeading(writeDate)} にかく`}
+                      ? `${formatDateHeading(writeDate)} のきろくを編集`
+                      : `${formatDateHeading(writeDate)} に書き込む`}
                   </h3>
                   {editingId && (
                     <button type="button" className="cancel-edit-btn" onClick={cancelEdit}>
@@ -737,7 +922,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                 </div>
 
                 <div className="field-group">
-                  <span className="field-label">いつのきろく？</span>
+                  <span className="field-label">いつのきろく？（きょうまで選べます）</span>
                   <HandwrittenDatePicker
                     value={writeDate}
                     maxDate={todayStr}
@@ -754,7 +939,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                     id="task-name-input"
                     type="text"
                     className="text-input"
-                    placeholder="例：H×Hを読む、SAAの学習をする、H×Hを読む..."
+                    placeholder="例：英単語、長文、プログラミング..."
                     value={taskName}
                     onChange={(e) => handleTaskNameChange(e.target.value)}
                   />
@@ -778,8 +963,115 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                   )}
                 </div>
 
+                {/* カテゴリ欄（作成・選択・名前変更・削除） */}
+                <div className="field-group category-section">
+                  <span className="field-label">カテゴリ（同じカテゴリはまとめて加算・未分類はランキング除外）</span>
+
+                  <div className="chip-row">
+                    <button
+                      type="button"
+                      className={`category-chip ${selectedCategoryId === null ? 'selected' : ''}`}
+                      onClick={() => handleSelectCategoryChip(null)}
+                    >
+                      未分類
+                    </button>
+                    {categories.map((cat) => {
+                      const isSelected = selectedCategoryId === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          className={`category-chip ${isSelected ? 'selected' : ''}`}
+                          style={
+                            isSelected
+                              ? { borderColor: cat.color, backgroundColor: `${cat.color}24` }
+                              : undefined
+                          }
+                          onClick={() => handleSelectCategoryChip(cat.id)}
+                        >
+                          <span
+                            className="chip-dot"
+                            style={{ backgroundColor: cat.color }}
+                          />
+                          {cat.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="category-create-row">
+                    <input
+                      type="text"
+                      className="text-input category-new-input"
+                      placeholder="新しいカテゴリ名（例：英語）"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="secondary-btn category-add-btn"
+                      onClick={handleCreateCategory}
+                      disabled={!newCategoryName.trim()}
+                    >
+                      追加
+                    </button>
+                  </div>
+
+                  {categories.length > 0 && (
+                    <ul className="category-manage-list">
+                      {categories.map((cat) => {
+                        const isEditingThis = editingCategoryId === cat.id;
+                        return (
+                          <li key={cat.id} className="category-manage-item">
+                            <span
+                              className="chip-dot"
+                              style={{ backgroundColor: cat.color }}
+                            />
+                            {isEditingThis ? (
+                              <input
+                                type="text"
+                                className="text-input category-rename-input"
+                                value={editingCategoryName}
+                                onChange={(e) => setEditingCategoryName(e.target.value)}
+                                onBlur={() => handleCommitRenameCategory(cat)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleCommitRenameCategory(cat);
+                                  }
+                                }}
+                                autoFocus
+                              />
+                            ) : (
+                              <span className="category-manage-name">{cat.name}</span>
+                            )}
+                            <div className="category-manage-actions">
+                              {!isEditingThis && (
+                                <button
+                                  type="button"
+                                  className="category-action-btn"
+                                  onClick={() => handleStartRenameCategory(cat)}
+                                >
+                                  名前変更
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="category-action-btn danger"
+                                onClick={() => handleDeleteCategory(cat)}
+                              >
+                                削除
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+
                 <div className="field-group">
-                  <span className="field-label">いろをえらぶ</span>
+                  <span className="field-label">カテゴリーの色をえらぶ（8色）</span>
                   <div className="color-picker-grid" role="radiogroup" aria-label="カテゴリーの色">
                     {CATEGORY_COLOR_OPTIONS.map((opt) => {
                       const isSelected = selectedColor === opt.hex;
@@ -803,38 +1095,25 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                 {useManualForm ? (
                   <form onSubmit={handleManualSubmit}>
                     <div className="field-group">
-                      <span className="field-label">どのくらいやった？</span>
-                      <div className="time-inputs">
-                        <label className="time-box">
-                          <input
-                            type="number"
-                            min={0}
-                            max={24}
-                            value={hours}
-                            onChange={(e) => setHours(e.target.value)}
-                          />
-                          <span>時間</span>
-                        </label>
-                        <label className="time-box">
-                          <input
-                            type="number"
-                            min={0}
-                            max={59}
-                            step={5}
-                            value={minutes}
-                            onChange={(e) => setMinutes(e.target.value)}
-                          />
-                          <span>分</span>
-                        </label>
-                      </div>
+                      <span className="field-label">
+                        どのくらいやった？（{formatDuration(totalSelectedMinutes)}）
+                      </span>
+                      <ScrollDurationPicker
+                        hours={hours}
+                        minutes={minutes}
+                        onChange={(nextH, nextM) => {
+                          setHours(nextH);
+                          setMinutes(nextM);
+                        }}
+                      />
                     </div>
 
                     <button
                       type="submit"
                       className="primary-btn"
-                      disabled={!taskName.trim() || Number(hours) * 60 + Number(minutes) <= 0}
+                      disabled={!taskName.trim() || totalSelectedMinutes <= 0}
                     >
-                      {editingId ? 'ほぞんする' : 'きろくする'}
+                      {editingId ? '変更を保存する' : 'ノートに記録する'}
                     </button>
                   </form>
                 ) : (
@@ -846,7 +1125,7 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                         className="secondary-btn"
                         onClick={handleToggleTimer}
                       >
-                        {isRunning ? 'いちじていし' : 'すたーと'}
+                        {isRunning ? '一時停止' : 'スタート'}
                       </button>
                       <button
                         type="button"
@@ -946,6 +1225,46 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
               </div>
             </section>
 
+            {/* カテゴリ別ランキング（未分類は表示しない） */}
+            <section className="handdrawn-card memo-sheet">
+              <div className="memo-header">
+                <span className="memo-date">カテゴリランキング（累計）</span>
+                <span className="memo-total">未分類は対象外</span>
+              </div>
+
+              {categoryRanking.length === 0 ? (
+                <div className="handwritten-row empty-row">
+                  <span>カテゴリ付きの記録がまだありません</span>
+                </div>
+              ) : (
+                <ul className="handwritten-list">
+                  {categoryRanking.map((item, idx) => (
+                    <li key={item.categoryId} className="handwritten-row">
+                      <div className="row-left">
+                        <span className="rank-badge">{idx + 1}位</span>
+                        <span className="bullet-mark" style={{ color: item.color }}>
+                          ●
+                        </span>
+                        <span className="row-task">{item.name}</span>
+                      </div>
+                      <div className="row-right">
+                        <span
+                          className="row-time"
+                          style={{
+                            backgroundColor: `${item.color}22`,
+                            borderColor: item.color,
+                            color: '#2f2a24',
+                          }}
+                        >
+                          {formatDuration(item.totalMinutes)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
             <section className="handdrawn-card memo-sheet">
               <div className="memo-header">
                 <span className="memo-date">{formatDateHeading(selectedDate)} のきろく</span>
@@ -955,11 +1274,12 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
               <ul className="handwritten-list">
                 {dayEntries.length === 0 ? (
                   <li className="handwritten-row empty-row">
-                    <span>まだきろくがありません</span>
+                    <span>まだ書き込みがありません</span>
                   </li>
                 ) : (
                   dayEntries.map((entry) => {
-                    const color = resolveColor(entry.taskName);
+                    const color = resolveColor(entry.taskName, entry.categoryId);
+                    const catLabel = resolveCategoryLabel(entry);
                     return (
                       <li key={entry.id} className="handwritten-row">
                         <div className="row-left">
@@ -967,6 +1287,9 @@ export const NotebookTab: React.FC<NotebookTabProps> = ({
                             ●
                           </span>
                           <span className="row-task">{entry.taskName}</span>
+                          {catLabel && (
+                            <span className="entry-cat-tag">{catLabel}</span>
+                          )}
                         </div>
                         <div className="row-right">
                           <span
